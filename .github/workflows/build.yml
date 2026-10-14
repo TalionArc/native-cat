@@ -9,7 +9,8 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # ubuntu-latest 는 2026-10-19부터 Ubuntu 26으로 바뀐다. 갑자기 깨지지 않게 고정해 둔다.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
