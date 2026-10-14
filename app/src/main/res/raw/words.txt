@@ -1,0 +1,41 @@
+# 원어민 냥이 단어장 예시 - 한 줄에 단어 하나 - 영어 다음 쉼표 다음 뜻
+apple,사과
+book,책
+cat,고양이
+dream,꿈
+happy,행복한
+river,강
+friend,친구
+school,학교
+answer,대답, 정답
+borrow,빌리다
+choose,고르다
+decide,결정하다
+early,일찍, 이른
+forget,잊다
+garden,정원
+hungry,배고픈
+improve,개선하다
+journey,여행
+kitchen,부엌
+language,언어
+memory,기억
+native,원어민의, 타고난
+ocean,바다
+practice,연습하다
+quiet,조용한
+remember,기억하다
+study,공부하다
+teacher,선생님
+umbrella,우산
+village,마을
+weather,날씨
+yesterday,어제
+brave,용감한
+curious,호기심 많은
+exam,시험
+habit,습관
+promise,약속, 약속하다
+run,달리다, 운영하다
+tail,꼬리
+zero,영

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 제안발표와 같은 파스텔 색 -->
+    <color name="cream">#FFF6E9</color>
+    <color name="peach">#FFB38A</color>
+    <color name="peach_light">#FFE0CC</color>
+    <color name="mint">#9EDFC8</color>
+    <color name="yellow">#F6D37A</color>
+    <color name="ink">#4A3B32</color>
+    <color name="white">#FFFFFF</color>
+</resources>
