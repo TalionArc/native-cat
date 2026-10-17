@@ -1,0 +1,631 @@
+package com.nativecat;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.os.SystemClock;
+import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.util.Random;
+
+/**
+ * 앱 안에서 직접 그리는 냥이. 담당: 팀원 A
+ *
+ * 그림은 제안발표 때 만든 catSVG(100×100 좌표)를 Canvas 로 옮긴 것이다(교재 10주 그래픽).
+ * 숨쉬기, 눈 깜빡임, 꼬리 흔들기, 귀 움찔은 시간에 따라 저절로 움직인다.
+ * 눈동자는 손가락을 따라가고, 머리를 쓰다듬으면 좋아하고, 몸을 톡 누르면 튕긴다.
+ * 앞발은 레이맨처럼 팔 없이 몸 옆에 떠 있어서 손을 흔들거나 사료를 집어 먹을 수 있다.
+ */
+public class CatView extends View {
+
+    public interface Listener {
+        void onPet();   // 머리를 쓰다듬기 시작했을 때 (한 번 쓰다듬는 동안 한 번)
+        void onPoke();  // 몸을 톡 눌렀을 때
+    }
+
+    // 색 (catSVG 와 같다)
+    private static final int FUR = 0xFFF4B37A, LINE = 0xFF4A3B32, STRIPE = 0xFFD98A4E, PINK = 0xFFF7A8A0,
+            BELLY = 0xFFFFF1E2, SHINE = 0xFFFFFFFF, NAVY = 0xFF2F3A56, GOLD = 0xFFF2C14E, MINT = 0xFF9EDFC8,
+            SHIRT = 0xFFFFFFFF, TIE = 0xFFE4572E, TEAR = 0xFF8EC5F0, MOUTH = 0xFFC9655B, KIBBLE = 0xFFD98A4E;
+
+    private static final float EAT_TIME = 2.8f;  // 밥 먹는 동작 길이(초): 한 입씩 두 번
+    private static final float BITE_TIME = 1.4f;
+
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final RectF oval = new RectF();
+    private final Random random = new Random();
+
+    private int stage;  // 0 아기냥 ~ 4 원어민냥
+    private int mood;   // 0 배부름 ~ 3 가출
+    private Listener listener;
+
+    // 시간
+    private long lastFrameMillis;
+    private float time;
+
+    // 저절로 하는 움직임
+    private float nextBlink = 2f, blinkStart = -1f;
+    private float nextTwitch = 3f, twitchStart = -1f;
+    private boolean twitchLeft;
+    private float nextGlance = 4f;
+
+    // 손가락에 대한 반응
+    private float lookX, lookY, lookTargetX, lookTargetY; // 눈동자 (-1 ~ 1)
+    private float happy, happyTarget;                      // 쓰다듬기 (0 ~ 1)
+    private float tilt, tiltTarget, tiltUntil;             // 고개 기울기 (도)
+    private float squash, squashSpeed;                     // 눌렸을 때 찌그러짐 (용수철)
+    private float mouth;                                   // 입 벌림 (0 ~ 1)
+    private boolean touching, petNotified;
+    private float lastX, lastY, petDistance, moveDistance;
+
+    // 떠 있는 앞발 (0 왼쪽, 1 오른쪽)
+    private final float[] pawX = {29f, 71f}, pawY = {73f, 73f}, pawRot = new float[2];
+    private final boolean[] pawPalm = new boolean[2];   // 발바닥(젤리)이 보이는지
+    private final boolean[] pawKibble = new boolean[2]; // 사료 한 알을 들고 있는지
+    private float waveUntil = -1f, startleUntil = -1f, eatStart = -1f;
+
+    public CatView(Context context) {
+        super(context);
+        init();
+    }
+
+    public CatView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        init();
+    }
+
+    private void init() {
+        fillPaint.setStyle(Paint.Style.FILL);
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setStrokeCap(Paint.Cap.ROUND);
+        strokePaint.setStrokeJoin(Paint.Join.ROUND);
+    }
+
+    public void setStage(int stage) {
+        this.stage = stage;
+        invalidate();
+    }
+
+    public void setMood(int mood) {
+        this.mood = mood;
+        invalidate();
+    }
+
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
+
+    /** 사료 그릇에서 한 알씩 집어 두 번 먹는다(약 2.8초). */
+    public void eat() {
+        eatStart = time;
+    }
+
+    // ---------------- 움직임 계산 ----------------
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        long now = SystemClock.uptimeMillis();
+        float dt = lastFrameMillis == 0 ? 0f : Math.min(0.05f, (now - lastFrameMillis) / 1000f);
+        lastFrameMillis = now;
+        update(dt);
+
+        float size = Math.min(getWidth(), getHeight());
+        canvas.save();
+        canvas.translate((getWidth() - size) / 2f, (getHeight() - size) / 2f);
+        canvas.scale(size / 100f, size / 100f);
+        drawCat(canvas);
+        canvas.restore();
+
+        // 다음 화면 주기에 또 그린다. 화면에 안 보이면 저절로 멈추고, 다시 보이면 이어진다.
+        postInvalidateOnAnimation();
+    }
+
+    private void update(float dt) {
+        time += dt;
+
+        // 눈 깜빡임: 2~5초마다, 가끔은 두 번 연달아
+        if (blinkStart < 0 && happy < 0.5f && time >= nextBlink) blinkStart = time;
+        if (blinkStart >= 0 && time - blinkStart > 0.16f) {
+            blinkStart = -1f;
+            nextBlink = time + (random.nextInt(5) == 0 ? 0.25f : 2f + random.nextFloat() * 3f);
+        }
+
+        // 귀 움찔: 3~7초마다 한쪽
+        if (twitchStart < 0 && time >= nextTwitch) {
+            twitchStart = time;
+            twitchLeft = random.nextBoolean();
+        }
+        if (twitchStart >= 0 && time - twitchStart > 0.3f) {
+            twitchStart = -1f;
+            nextTwitch = time + 3f + random.nextFloat() * 4f;
+        }
+
+        // 아무도 안 만지면 가끔 딴 데를 본다
+        if (!touching && time >= nextGlance) {
+            boolean center = random.nextInt(3) == 0;
+            lookTargetX = center ? 0f : random.nextFloat() * 2f - 1f;
+            lookTargetY = center ? 0f : (random.nextFloat() * 2f - 1f) * 0.6f;
+            nextGlance = time + 2f + random.nextFloat() * 3f;
+        }
+
+        if (time > tiltUntil) tiltTarget = 0f;
+        lookX = approach(lookX, lookTargetX, dt, 10f);
+        lookY = approach(lookY, lookTargetY, dt, 10f);
+        happy = approach(happy, happyTarget, dt, 6f);
+        tilt = approach(tilt, tiltTarget + happy * 8f, dt, 6f); // 좋아하면 고개를 살짝 기울인다
+        mouth = approach(mouth, 0f, dt, 3f);
+
+        // 찌그러짐은 용수철처럼 몇 번 출렁이다 돌아온다
+        squashSpeed += (-170f * squash - 9f * squashSpeed) * dt;
+        squash += squashSpeed * dt;
+
+        if (eatStart >= 0 && time - eatStart > EAT_TIME) eatStart = -1f;
+        updatePaws(dt);
+    }
+
+    // 앞발이 가야 할 자리를 정하고 그쪽으로 따라가게 한다. 먹기 > 놀람 > 손 흔들기 > 꾹꾹이 > 둥둥 순서로 앞선다.
+    private void updatePaws(float dt) {
+        float bob = (float) Math.sin(time * 2 * Math.PI / 3.2 + 0.8);
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? -1f : 1f;
+            float tx = 50f + side * 21f;
+            float ty = 73f + bob * (i == 0 ? 0.9f : 0.7f);
+            float tr = -side * 8f;
+            boolean palm = false, kibble = false;
+
+            if (eatStart >= 0) {
+                float e = time - eatStart;
+                int biter = e < BITE_TIME ? 1 : 0;   // 오른발 먼저, 다음은 왼발
+                float k = e % BITE_TIME;
+                if (i == biter) {
+                    if (k < 0.35f) {                  // 그릇으로
+                        tx = 50f + side * 6f; ty = 87f; tr = 0f;
+                    } else if (k < 0.7f) {            // 한 알 집어 입으로
+                        tx = 50f + side * 3f; ty = 57f; tr = side * 10f; kibble = true;
+                    } else {                          // 내려놓고 오물오물
+                        tx = 50f + side * 13f; ty = 70f; tr = 0f;
+                    }
+                } else {
+                    tx = 50f + side * 13f; ty = 76f; tr = 0f;
+                }
+            } else if (time < startleUntil) {         // 깜짝 놀라 두 손 번쩍
+                tx += side * 3f; ty -= 9f; tr = side * 25f; palm = true;
+            } else if (i == 1 && time < waveUntil) {  // 오른손 흔들기
+                tx = 76f; ty = 47f; tr = (float) Math.sin(time * 18) * 28f; palm = true;
+            } else if (happy > 0.4f) {                // 좋으면 꾹꾹이
+                tx = 50f + side * 9f;
+                ty = 76f + 1.8f * (float) Math.sin(time * 9 + (i == 0 ? 0 : Math.PI));
+                tr = 0f;
+            }
+
+            pawX[i] = approach(pawX[i], tx, dt, 12f);
+            pawY[i] = approach(pawY[i], ty, dt, 12f);
+            pawRot[i] = approach(pawRot[i], tr, dt, 12f);
+            pawPalm[i] = palm;
+            pawKibble[i] = kibble;
+        }
+
+        // 먹는 동안 입을 오물오물
+        if (eatStart >= 0) {
+            float k = (time - eatStart) % BITE_TIME;
+            if (k > 0.55f && k < 1.3f) mouth = Math.max(mouth, Math.abs((float) Math.sin((k - 0.55f) * Math.PI * 4)));
+        }
+    }
+
+    // value 를 target 쪽으로 부드럽게 옮긴다. speed 가 클수록 빨리 따라간다.
+    private static float approach(float value, float target, float dt, float speed) {
+        return value + (target - value) * Math.min(1f, dt * speed);
+    }
+
+    // ---------------- 그리기 ----------------
+
+    private void drawCat(Canvas c) {
+        float breath = (float) Math.sin(time * 2 * Math.PI / 3.2); // 3.2초에 한 번 숨쉬기
+        float bodyScaleY = 1f + 0.022f * breath - 0.12f * squash;
+        float bodyScaleX = 1f - 0.012f * breath + 0.10f * squash;
+        float headDy = -(bodyScaleY - 1f) * 26f; // 몸이 부풀면 머리도 따라 올라간다
+
+        // 몸과 꼬리: 발바닥(y=92)을 기준으로 늘었다 줄었다 한다
+        c.save();
+        c.scale(bodyScaleX, bodyScaleY, 50f, 92f);
+        drawTail(c);
+        fillOval(c, 50, 75, 22, 18, FUR);
+        strokeOval(c, 50, 75, 22, 18, 1.6f);
+        fillOval(c, 50, 79, 11, 10, BELLY);
+        if (stage == 2) drawBook(c);
+        if (stage == 4) drawSuit(c);
+        c.restore();
+        drawFeet(c, stage == 4 ? 93 : 92);
+
+        // 머리: 몸을 따라 오르내리고 목을 축으로 기울어진다
+        c.save();
+        c.translate(0, headDy);
+        c.rotate(tilt, 50f, 62f);
+        drawEars(c);
+        fillCircle(c, 50, 42, 21, FUR);
+        strokeCircle(c, 50, 42, 21, 1.6f);
+        line(c, 44, 23, 45, 29, STRIPE, 2f);
+        line(c, 50, 21.5f, 50, 28, STRIPE, 2f);
+        line(c, 56, 23, 55, 29, STRIPE, 2f);
+        drawFace(c);
+        if (stage == 1 || stage == 2) drawGlasses(c);
+        if (stage == 3) drawCap(c);
+        c.restore();
+
+        if (eatStart >= 0) drawBowl(c);
+        drawPaw(c, 0);
+        drawPaw(c, 1);
+    }
+
+    // 몸에 붙지 않은 동그란 앞발. 손등은 털색 그대로, 발바닥은 크림색에 분홍 젤리 도장.
+    private void drawPaw(Canvas c, int i) {
+        float x = pawX[i], y = pawY[i];
+        c.save();
+        c.rotate(pawRot[i], x, y);
+        if (pawKibble[i]) {
+            fillCircle(c, x, y - 4.8f, 2.3f, KIBBLE);
+            strokeCircle(c, x, y - 4.8f, 2.3f, 0.8f);
+        }
+        if (pawPalm[i]) {
+            fillOval(c, x, y, 4.4f, 3.8f, BELLY);
+            fillOval(c, x, y + 1f, 1.9f, 1.45f, PINK);   // 큰 젤리
+            fillCircle(c, x - 2.2f, y - 1f, 0.8f, PINK);  // 발가락 젤리 넷
+            fillCircle(c, x - 0.8f, y - 2.2f, 0.8f, PINK);
+            fillCircle(c, x + 0.8f, y - 2.2f, 0.8f, PINK);
+            fillCircle(c, x + 2.2f, y - 1f, 0.8f, PINK);
+        } else {
+            fillOval(c, x, y, 4.4f, 3.8f, FUR);
+        }
+        strokeOval(c, x, y, 4.4f, 3.8f, 1.4f);
+        c.restore();
+    }
+
+    // 사료 그릇 (catSVG 의 bowl). 먹기 시작할 때 아래에서 커지며 나타나고 끝날 때 사라진다.
+    private void drawBowl(Canvas c) {
+        float e = time - eatStart;
+        float grow = Math.min(1f, Math.min(e, EAT_TIME - e) / 0.2f);
+        c.save();
+        c.scale(grow, grow, 50f, 97f);
+        float[][] kibbles = {{40, 84.5f}, {45.5f, 83.5f}, {51, 84.5f}, {56.5f, 83.5f}, {61, 85}};
+        for (float[] k : kibbles) {
+            fillCircle(c, k[0], k[1], 2.6f, KIBBLE);
+            strokeCircle(c, k[0], k[1], 2.6f, 0.8f);
+        }
+        path.reset();
+        path.moveTo(33, 86);
+        path.lineTo(67, 86);
+        path.quadTo(66, 97.5f, 50, 97.5f);
+        path.quadTo(34, 97.5f, 33, 86);
+        path.close();
+        fillPath(c, MINT);
+        strokePath(c, LINE, 1.5f);
+        c.restore();
+    }
+
+    private void drawTail(Canvas c) {
+        float sway = (float) Math.sin(time * 2 * Math.PI / 2.4); // 2.4초에 한 번 까딱
+        path.reset();
+        path.moveTo(60, 86);
+        path.quadTo(76, 92, 80 + sway * 1.5f, 78);
+        path.quadTo(83 + sway * 4f, 66, 77 + sway * 6f, 58 - Math.abs(sway) * 1.5f);
+        strokePath(c, LINE, 9f);
+        strokePath(c, FUR, 5.6f);
+    }
+
+    private void drawFeet(Canvas c, float y) {
+        for (float x : new float[]{42, 58}) {
+            fillOval(c, x, y, 6, 3.5f, BELLY);
+            strokeOval(c, x, y, 6, 3.5f, 1.4f);
+        }
+    }
+
+    private void drawEars(Canvas c) {
+        float twitch = 0f;
+        if (twitchStart >= 0) twitch = (float) Math.sin((time - twitchStart) / 0.3f * Math.PI) * 14f;
+        float flat = happy * 10f + (mood >= 2 ? 14f : 0f); // 쓰다듬거나 슬프면 귀가 옆으로 눕는다
+        drawEar(c, false, -(twitchLeft ? twitch : 0f) - flat);
+        drawEar(c, true, (twitchLeft ? 0f : twitch) + flat);
+    }
+
+    // 오른쪽 귀는 왼쪽 귀를 좌우로 뒤집은 모양이다. 귀 밑동 가운데를 축으로 돌린다.
+    private void drawEar(Canvas c, boolean right, float angle) {
+        c.save();
+        c.rotate(angle, right ? 62f : 38f, 29f);
+        path.reset();
+        path.moveTo(mirror(29, right), 34);
+        path.lineTo(mirror(32, right), 11);
+        path.lineTo(mirror(47, right), 24);
+        path.close();
+        fillPath(c, FUR);
+        strokePath(c, LINE, 1.6f);
+        path.reset();
+        path.moveTo(mirror(33, right), 27);
+        path.lineTo(mirror(34, right), 17);
+        path.lineTo(mirror(41, right), 23);
+        path.close();
+        fillPath(c, PINK);
+        c.restore();
+    }
+
+    private static float mirror(float x, boolean right) {
+        return right ? 100f - x : x;
+    }
+
+    private void drawFace(Canvas c) {
+        boolean sad = mood >= 2;
+        float px = lookX * 1.3f, py = lookY * 1.0f;
+
+        if (happy > 0.5f) {
+            // 좋아서 눈을 감은 ^^ 모양
+            path.reset();
+            path.moveTo(39, 44);
+            path.quadTo(42, 40, 45, 44);
+            path.moveTo(55, 44);
+            path.quadTo(58, 40, 61, 44);
+            strokePath(c, LINE, 1.6f);
+        } else if (sad) {
+            eye(c, 42 + px * 0.6f, 44 + py * 0.6f, 2.6f, 2.6f * blinkOpen(), 0.8f);
+            eye(c, 58 + px * 0.6f, 44 + py * 0.6f, 2.6f, 2.6f * blinkOpen(), 0.8f);
+            line(c, 37, 38.5f, 45, 36, LINE, 1.4f);
+            line(c, 63, 38.5f, 55, 36, LINE, 1.4f);
+            path.reset();
+            path.moveTo(39, 48);
+            path.quadTo(37.3f, 51, 39, 52.3f);
+            path.quadTo(40.7f, 51, 39, 48);
+            path.close();
+            fillPath(c, TEAR);
+        } else {
+            eye(c, 42 + px, 43 + py, 2.6f, 3.4f * blinkOpen(), 0.9f);
+            eye(c, 58 + px, 43 + py, 2.6f, 3.4f * blinkOpen(), 0.9f);
+        }
+
+        // 볼은 좋아하면 조금 커진다
+        float blush = 1f + happy * 0.25f;
+        fillOval(c, 35, 50, 3.6f * blush, 2f * blush, PINK);
+        fillOval(c, 65, 50, 3.6f * blush, 2f * blush, PINK);
+
+        path.reset();
+        path.moveTo(48.5f, 48);
+        path.lineTo(51.5f, 48);
+        path.lineTo(50, 50);
+        path.close();
+        fillPath(c, PINK);
+
+        if (mouth > 0.15f) {
+            fillOval(c, 50, 53.6f, 2.2f, 2.4f * mouth, MOUTH);
+            strokeOval(c, 50, 53.6f, 2.2f, 2.4f * mouth, 1.2f);
+        } else if (sad) {
+            path.reset();
+            path.moveTo(46.5f, 54.5f);
+            path.quadTo(50, 51.5f, 53.5f, 54.5f);
+            strokePath(c, LINE, 1.3f);
+        } else {
+            path.reset();
+            path.moveTo(46.5f, 52);
+            path.quadTo(48.5f, 54, 50, 51.5f);
+            path.quadTo(51.5f, 54, 53.5f, 52);
+            strokePath(c, LINE, 1.3f);
+        }
+    }
+
+    private void eye(Canvas c, float x, float y, float rx, float ry, float shine) {
+        fillOval(c, x, y, rx, Math.max(0.35f, ry), LINE);
+        if (ry > 1.2f) fillCircle(c, x + 0.9f, y - 1.3f * ry / 3.4f, shine, SHINE);
+    }
+
+    // 1 은 뜬 눈, 0.1 은 감은 눈. 깜빡이는 0.16초 동안 감았다가 다시 뜬다.
+    private float blinkOpen() {
+        if (blinkStart < 0) return 1f;
+        float k = (time - blinkStart) / 0.16f;
+        return 0.1f + 0.9f * Math.abs(1f - 2f * k);
+    }
+
+    private void drawGlasses(Canvas c) {
+        strokeCircle(c, 42, 43, 6.2f, 1.8f);
+        strokeCircle(c, 58, 43, 6.2f, 1.8f);
+        line(c, 48.2f, 43, 51.8f, 43, LINE, 1.8f);
+    }
+
+    private void drawCap(Canvas c) {
+        oval.set(40, 19, 60, 26);
+        fillPaint.setColor(NAVY);
+        c.drawRect(oval, fillPaint);
+        strokePaint.setColor(LINE);
+        strokePaint.setStrokeWidth(1.4f);
+        c.drawRect(oval, strokePaint);
+        path.reset();
+        path.moveTo(28, 19);
+        path.lineTo(50, 10);
+        path.lineTo(72, 19);
+        path.lineTo(50, 28);
+        path.close();
+        fillPath(c, NAVY);
+        strokePath(c, LINE, 1.4f);
+        // 술은 고개를 기울여도 아래로 늘어진다
+        path.reset();
+        path.moveTo(50, 19);
+        path.lineTo(68, 21);
+        path.lineTo(69 - tilt * 0.15f, 31);
+        strokePath(c, GOLD, 1.6f);
+        fillCircle(c, 69 - tilt * 0.15f, 32, 1.8f, GOLD);
+    }
+
+    private void drawBook(Canvas c) {
+        oval.set(37, 70, 63, 87);
+        fillPaint.setColor(MINT);
+        c.drawRoundRect(oval, 1.5f, 1.5f, fillPaint);
+        strokePaint.setColor(LINE);
+        strokePaint.setStrokeWidth(1.5f);
+        c.drawRoundRect(oval, 1.5f, 1.5f, strokePaint);
+        path.reset();
+        path.moveTo(50, 70);
+        path.lineTo(50, 87);
+        for (float y : new float[]{75, 79}) {
+            path.moveTo(41, y);
+            path.lineTo(47, y);
+            path.moveTo(53, y);
+            path.lineTo(59, y);
+        }
+        strokePath(c, LINE, 1.2f);
+    }
+
+    private void drawSuit(Canvas c) {
+        fillOval(c, 50, 75.5f, 23, 19, NAVY);
+        strokeOval(c, 50, 75.5f, 23, 19, 1.6f);
+        path.reset();
+        path.moveTo(43, 57.5f);
+        path.lineTo(57, 57.5f);
+        path.lineTo(50, 77);
+        path.close();
+        fillPath(c, SHIRT);
+        path.reset();
+        path.moveTo(48.8f, 59);
+        path.lineTo(51.2f, 59);
+        path.lineTo(52.5f, 70);
+        path.lineTo(50, 74);
+        path.lineTo(47.5f, 70);
+        path.close();
+        fillPath(c, TIE);
+        fillCircle(c, 50, 81, 1.2f, GOLD);
+        fillCircle(c, 50, 86, 1.2f, GOLD);
+    }
+
+    // ---------------- 그리기 도우미 ----------------
+
+    private void fillOval(Canvas c, float cx, float cy, float rx, float ry, int color) {
+        oval.set(cx - rx, cy - ry, cx + rx, cy + ry);
+        fillPaint.setColor(color);
+        c.drawOval(oval, fillPaint);
+    }
+
+    private void strokeOval(Canvas c, float cx, float cy, float rx, float ry, float width) {
+        oval.set(cx - rx, cy - ry, cx + rx, cy + ry);
+        strokePaint.setColor(LINE);
+        strokePaint.setStrokeWidth(width);
+        c.drawOval(oval, strokePaint);
+    }
+
+    private void fillCircle(Canvas c, float cx, float cy, float r, int color) {
+        fillPaint.setColor(color);
+        c.drawCircle(cx, cy, r, fillPaint);
+    }
+
+    private void strokeCircle(Canvas c, float cx, float cy, float r, float width) {
+        strokePaint.setColor(LINE);
+        strokePaint.setStrokeWidth(width);
+        c.drawCircle(cx, cy, r, strokePaint);
+    }
+
+    private void line(Canvas c, float x1, float y1, float x2, float y2, int color, float width) {
+        strokePaint.setColor(color);
+        strokePaint.setStrokeWidth(width);
+        c.drawLine(x1, y1, x2, y2, strokePaint);
+    }
+
+    private void fillPath(Canvas c, int color) {
+        fillPaint.setColor(color);
+        c.drawPath(path, fillPaint);
+    }
+
+    private void strokePath(Canvas c, int color, float width) {
+        strokePaint.setColor(color);
+        strokePaint.setStrokeWidth(width);
+        c.drawPath(path, strokePaint);
+    }
+
+    // ---------------- 손가락 ----------------
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        // 화면 좌표를 냥이 좌표(0~100)로 바꾼다
+        float size = Math.min(getWidth(), getHeight());
+        float x = (e.getX() - (getWidth() - size) / 2f) * 100f / size;
+        float y = (e.getY() - (getHeight() - size) / 2f) * 100f / size;
+
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touching = true;
+                petNotified = false;
+                petDistance = 0f;
+                moveDistance = 0f;
+                lastX = x;
+                lastY = y;
+                lookAt(x, y);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                float step = (float) Math.hypot(x - lastX, y - lastY);
+                moveDistance += step;
+                if (onHead(x, y)) petDistance += step;
+                if (petDistance > 45f) { // 한 번 스치는 것 말고 몇 번 문질러야 쓰다듬기로 본다
+                    happyTarget = 1f;
+                    if (!petNotified && listener != null) listener.onPet();
+                    petNotified = true;
+                }
+                lookAt(x, y);
+                lastX = x;
+                lastY = y;
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (moveDistance < 6f) {
+                    tapped(x, y);
+                    performClick();
+                }
+                release();
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                release();
+                return true;
+        }
+        return super.onTouchEvent(e);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+
+    private void release() {
+        touching = false;
+        happyTarget = 0f;
+        lookTargetX = 0f;
+        lookTargetY = 0f;
+        nextGlance = time + 1.5f;
+    }
+
+    private void tapped(float x, float y) {
+        if (onHead(x, y)) {
+            // 머리를 톡: 고개를 갸우뚱하고 귀를 움찔
+            tiltTarget = random.nextBoolean() ? 12f : -12f;
+            tiltUntil = time + 0.7f;
+            twitchStart = time;
+            twitchLeft = tiltTarget < 0;
+            waveUntil = time + 0.9f;
+        } else if (onBody(x, y)) {
+            // 몸을 톡: 찌그러졌다 튕기고 두 손을 번쩍 들며 "냥" 하고 입을 벌린다
+            squashSpeed = 7f;
+            mouth = 1f;
+            startleUntil = time + 0.35f;
+            if (listener != null) listener.onPoke();
+        }
+    }
+
+    private void lookAt(float x, float y) {
+        lookTargetX = Math.max(-1f, Math.min(1f, (x - 50f) / 25f));
+        lookTargetY = Math.max(-1f, Math.min(1f, (y - 43f) / 25f));
+    }
+
+    private static boolean onHead(float x, float y) {
+        return Math.hypot(x - 50f, y - 42f) < 23f;
+    }
+
+    private static boolean onBody(float x, float y) {
+        float dx = (x - 50f) / 22f, dy = (y - 75f) / 18f;
+        return dx * dx + dy * dy <= 1f || (y > 86f && y < 97f && x > 35f && x < 65f);
+    }
+}

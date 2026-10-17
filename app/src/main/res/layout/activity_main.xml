@@ -33,13 +33,11 @@
             android:padding="14dp"
             android:textSize="16sp" />
 
-        <ImageView
-            android:id="@+id/imageCat"
-            android:layout_width="220dp"
-            android:layout_height="220dp"
-            android:layout_marginTop="8dp"
-            android:contentDescription="@string/cat_description"
-            android:scaleType="fitCenter" />
+        <com.nativecat.CatView
+            android:id="@+id/catView"
+            android:layout_width="260dp"
+            android:layout_height="260dp"
+            android:contentDescription="@string/cat_description" />
 
         <TextView
             android:id="@+id/textStage"
