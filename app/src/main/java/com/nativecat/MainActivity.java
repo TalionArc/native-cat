@@ -1,13 +1,9 @@
 package com.nativecat;
 
-import android.animation.ObjectAnimator;
-import android.animation.PropertyValuesHolder;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -29,9 +25,13 @@ public class MainActivity extends AppCompatActivity {
 
     private GameState state;
     private TextView textDday, textSpeech, textStage, textNext;
-    private ImageView imageCat;
+    private CatView catView;
     private ProgressBar progressStage;
     private Button buttonWrongNote;
+    private int lastSeenCorrect; // 냥이 방에서 마지막으로 본 "오늘 맞힌 수"
+
+    // 냥이가 반응해서 바꾼 말풍선을 잠시 뒤 원래 대사로 돌려놓는다.
+    private final Runnable restoreSpeech = () -> textSpeech.setText(CatLook.speechFor(state.mood()));
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,15 +45,26 @@ public class MainActivity extends AppCompatActivity {
         });
 
         state = GameState.get(this);
+        lastSeenCorrect = state.todayCorrect();
         textDday = findViewById(R.id.textDday);
         textSpeech = findViewById(R.id.textSpeech);
         textStage = findViewById(R.id.textStage);
         textNext = findViewById(R.id.textNext);
-        imageCat = findViewById(R.id.imageCat);
+        catView = findViewById(R.id.catView);
         progressStage = findViewById(R.id.progressStage);
         buttonWrongNote = findViewById(R.id.buttonWrongNote);
 
-        imageCat.setOnClickListener(v -> bounce(v));
+        catView.setListener(new CatView.Listener() {
+            @Override
+            public void onPet() {
+                saySoon("골골골… 거기 좋아요");
+            }
+
+            @Override
+            public void onPoke() {
+                saySoon("냥!");
+            }
+        });
         findViewById(R.id.buttonQuiz).setOnClickListener(v ->
                 startActivity(new Intent(this, QuizActivity.class)));
         buttonWrongNote.setOnClickListener(v -> showWrongNote());
@@ -64,12 +75,21 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refresh(); // 퀴즈를 풀고 돌아오면 다시 그린다.
+
+        // 퀴즈에서 맞히고 왔으면 그만큼 밥을 먹는다.
+        int correct = state.todayCorrect();
+        if (correct > lastSeenCorrect) {
+            catView.eat();
+            saySoon("냠냠, 맛있다냥!");
+        }
+        lastSeenCorrect = correct;
     }
 
     private void refresh() {
         int stage = state.stage();
         int mood = state.mood();
-        imageCat.setImageResource(CatLook.imageFor(stage, mood));
+        catView.setStage(stage);
+        catView.setMood(mood);
         textSpeech.setText(CatLook.speechFor(mood));
         textStage.setText(GrowthRules.STAGE_NAMES[stage]);
 
@@ -93,13 +113,11 @@ public class MainActivity extends AppCompatActivity {
         buttonWrongNote.setText("오답 노트 " + state.wrongNote.size());
     }
 
-    // 냥이를 누르면 통통 튄다. 애니메이션은 여기서부터 늘려 간다.
-    private void bounce(View view) {
-        ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(view,
-                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.08f, 1f),
-                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 0.92f, 1f));
-        animator.setDuration(300);
-        animator.start();
+    // 냥이 반응 대사를 2.5초 보여 주고 원래 대사로 돌아간다.
+    private void saySoon(String line) {
+        textSpeech.removeCallbacks(restoreSpeech);
+        textSpeech.setText(line);
+        textSpeech.postDelayed(restoreSpeech, 2500);
     }
 
     // 임시 창. 12주(어댑터 뷰)를 배운 뒤 카드 B-6에서 제대로 된 화면으로 바꾼다.
