@@ -21,13 +21,12 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <ImageView
-            android:id="@+id/imageCat"
+        <com.nativecat.CatView
+            android:id="@+id/catView"
             android:layout_width="140dp"
             android:layout_height="140dp"
             android:layout_marginTop="8dp"
-            android:contentDescription="@string/cat_description"
-            android:scaleType="fitCenter" />
+            android:contentDescription="@string/cat_description" />
 
         <TextView
             android:id="@+id/textPrompt"

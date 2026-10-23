@@ -5,7 +5,6 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -40,7 +39,7 @@ public class QuizActivity extends AppCompatActivity {
     private Question question; // 지금 문제가 뜻 고르기일 때만 쓴다.
 
     private TextView textProgress, textPrompt, textHint, textResult;
-    private ImageView imageCat;
+    private CatView catView;
     private View groupChoices, groupSpelling;
     private final Button[] choiceButtons = new Button[4];
     private EditText editSpelling;
@@ -63,7 +62,7 @@ public class QuizActivity extends AppCompatActivity {
         textPrompt = findViewById(R.id.textPrompt);
         textHint = findViewById(R.id.textHint);
         textResult = findViewById(R.id.textResult);
-        imageCat = findViewById(R.id.imageCat);
+        catView = findViewById(R.id.catView);
         groupChoices = findViewById(R.id.groupChoices);
         groupSpelling = findViewById(R.id.groupSpelling);
         editSpelling = findViewById(R.id.editSpelling);
@@ -118,7 +117,7 @@ public class QuizActivity extends AppCompatActivity {
         Word word = quizWords.get(index);
         answered = false;
         textProgress.setText((index + 1) + " / " + quizWords.size());
-        imageCat.setImageResource(CatLook.imageFor(state.stage(), 0));
+        catView.setStage(state.stage());
         textResult.setText("");
         buttonNext.setVisibility(View.GONE);
 
@@ -172,11 +171,11 @@ public class QuizActivity extends AppCompatActivity {
         if (correct) {
             state.markCorrect(word);
             correctCount++;
-            imageCat.setImageResource(R.drawable.cat_eating);
+            catView.eat();
             textResult.setText("정답! 냠냠, 냥이가 밥을 먹었어요");
         } else {
             state.markWrong(word);
-            imageCat.setImageResource(R.drawable.cat_sad);
+            catView.sulk();
             textResult.setText("아쉬워요. 정답은 " + rightAnswer + "\n오답 노트에 넣어 둘게요");
         }
         buttonNext.setText(index + 1 < quizWords.size() ? "다음 문제" : "결과 보기");

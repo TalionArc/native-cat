@@ -34,6 +34,7 @@ public class CatView extends View {
 
     private static final float EAT_TIME = 2.8f;  // 밥 먹는 동작 길이(초): 한 입씩 두 번
     private static final float BITE_TIME = 1.4f;
+    private static final float SULK_TIME = 2.6f; // 틀렸을 때 시무룩한 시간(초)
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -61,6 +62,7 @@ public class CatView extends View {
     private float tilt, tiltTarget, tiltUntil;             // 고개 기울기 (도)
     private float squash, squashSpeed;                     // 눌렸을 때 찌그러짐 (용수철)
     private float mouth;                                   // 입 벌림 (0 ~ 1)
+    private float sulk;                                    // 시무룩 (0 ~ 1)
     private boolean touching, petNotified;
     private float lastX, lastY, petDistance, moveDistance;
 
@@ -68,7 +70,7 @@ public class CatView extends View {
     private final float[] pawX = {29f, 71f}, pawY = {73f, 73f}, pawRot = new float[2];
     private final boolean[] pawPalm = new boolean[2];   // 발바닥(젤리)이 보이는지
     private final boolean[] pawKibble = new boolean[2]; // 사료 한 알을 들고 있는지
-    private float waveUntil = -1f, startleUntil = -1f, eatStart = -1f;
+    private float waveUntil = -1f, startleUntil = -1f, eatStart = -1f, sulkUntil = -1f;
 
     public CatView(Context context) {
         super(context);
@@ -104,6 +106,14 @@ public class CatView extends View {
     /** 사료 그릇에서 한 알씩 집어 두 번 먹는다(약 2.8초). */
     public void eat() {
         eatStart = time;
+        sulkUntil = -1f;
+    }
+
+    /** 틀렸을 때 고개를 떨구고 두 손을 모아 콕콕 맞댄다(약 2.6초). 쓰다듬으면 금방 풀린다. */
+    public void sulk() {
+        sulkUntil = time + SULK_TIME;
+        eatStart = -1f;
+        nextGlance = sulkUntil;
     }
 
     // ---------------- 움직임 계산 ----------------
@@ -154,11 +164,20 @@ public class CatView extends View {
             nextGlance = time + 2f + random.nextFloat() * 3f;
         }
 
+        // 시무룩한 동안은 바닥을 본다
+        boolean sulking = time < sulkUntil;
+        if (sulking && !touching) {
+            lookTargetX = 0f;
+            lookTargetY = 1f;
+        }
+
         if (time > tiltUntil) tiltTarget = 0f;
         lookX = approach(lookX, lookTargetX, dt, 10f);
         lookY = approach(lookY, lookTargetY, dt, 10f);
         happy = approach(happy, happyTarget, dt, 6f);
-        tilt = approach(tilt, tiltTarget + happy * 8f, dt, 6f); // 좋아하면 고개를 살짝 기울인다
+        sulk = approach(sulk, sulking ? 1f : 0f, dt, 5f);
+        // 좋아하면 고개를 살짝 기울이고, 시무룩하면 반대쪽으로 떨군다
+        tilt = approach(tilt, tiltTarget + happy * 8f - sulk * 7f, dt, 6f);
         mouth = approach(mouth, 0f, dt, 3f);
 
         // 찌그러짐은 용수철처럼 몇 번 출렁이다 돌아온다
@@ -169,7 +188,7 @@ public class CatView extends View {
         updatePaws(dt);
     }
 
-    // 앞발이 가야 할 자리를 정하고 그쪽으로 따라가게 한다. 먹기 > 놀람 > 손 흔들기 > 꾹꾹이 > 둥둥 순서로 앞선다.
+    // 앞발이 가야 할 자리를 정하고 그쪽으로 따라가게 한다. 먹기 > 놀람 > 손 흔들기 > 시무룩 > 꾹꾹이 > 둥둥 순서로 앞선다.
     private void updatePaws(float dt) {
         float bob = (float) Math.sin(time * 2 * Math.PI / 3.2 + 0.8);
         for (int i = 0; i < 2; i++) {
@@ -198,6 +217,10 @@ public class CatView extends View {
                 tx += side * 3f; ty -= 9f; tr = side * 25f; palm = true;
             } else if (i == 1 && time < waveUntil) {  // 오른손 흔들기
                 tx = 76f; ty = 47f; tr = (float) Math.sin(time * 18) * 28f; palm = true;
+            } else if (time < sulkUntil) {            // 시무룩: 배 앞에 두 손을 모으고 콕콕
+                tx = 50f + side * (4.6f + 1.3f * (float) Math.sin(time * 7));
+                ty = 76f;
+                tr = -side * 15f;
             } else if (happy > 0.4f) {                // 좋으면 꾹꾹이
                 tx = 50f + side * 9f;
                 ty = 76f + 1.8f * (float) Math.sin(time * 9 + (i == 0 ? 0 : Math.PI));
@@ -243,9 +266,9 @@ public class CatView extends View {
         c.restore();
         drawFeet(c, stage == 4 ? 93 : 92);
 
-        // 머리: 몸을 따라 오르내리고 목을 축으로 기울어진다
+        // 머리: 몸을 따라 오르내리고 목을 축으로 기울어진다. 시무룩하면 조금 숙인다.
         c.save();
-        c.translate(0, headDy);
+        c.translate(0, headDy + sulk * 2.5f);
         c.rotate(tilt, 50f, 62f);
         drawEars(c);
         fillCircle(c, 50, 42, 21, FUR);
@@ -328,7 +351,8 @@ public class CatView extends View {
     private void drawEars(Canvas c) {
         float twitch = 0f;
         if (twitchStart >= 0) twitch = (float) Math.sin((time - twitchStart) / 0.3f * Math.PI) * 14f;
-        float flat = happy * 10f + (mood >= 2 ? 14f : 0f); // 쓰다듬거나 슬프면 귀가 옆으로 눕는다
+        // 쓰다듬거나 슬프거나 시무룩하면 귀가 옆으로 눕는다
+        float flat = happy * 10f + Math.max(mood >= 2 ? 14f : 0f, sulk * 16f);
         drawEar(c, false, -(twitchLeft ? twitch : 0f) - flat);
         drawEar(c, true, (twitchLeft ? 0f : twitch) + flat);
     }
@@ -358,7 +382,8 @@ public class CatView extends View {
     }
 
     private void drawFace(Canvas c) {
-        boolean sad = mood >= 2;
+        boolean sad = mood >= 2;           // 오래 굶어서 슬프면 눈물까지 흘린다
+        boolean down = sad || sulk > 0.5f; // 시무룩해도 눈썹과 입이 처진다
         float px = lookX * 1.3f, py = lookY * 1.0f;
 
         if (happy > 0.5f) {
@@ -369,17 +394,19 @@ public class CatView extends View {
             path.moveTo(55, 44);
             path.quadTo(58, 40, 61, 44);
             strokePath(c, LINE, 1.6f);
-        } else if (sad) {
+        } else if (down) {
             eye(c, 42 + px * 0.6f, 44 + py * 0.6f, 2.6f, 2.6f * blinkOpen(), 0.8f);
             eye(c, 58 + px * 0.6f, 44 + py * 0.6f, 2.6f, 2.6f * blinkOpen(), 0.8f);
             line(c, 37, 38.5f, 45, 36, LINE, 1.4f);
             line(c, 63, 38.5f, 55, 36, LINE, 1.4f);
-            path.reset();
-            path.moveTo(39, 48);
-            path.quadTo(37.3f, 51, 39, 52.3f);
-            path.quadTo(40.7f, 51, 39, 48);
-            path.close();
-            fillPath(c, TEAR);
+            if (sad) {
+                path.reset();
+                path.moveTo(39, 48);
+                path.quadTo(37.3f, 51, 39, 52.3f);
+                path.quadTo(40.7f, 51, 39, 48);
+                path.close();
+                fillPath(c, TEAR);
+            }
         } else {
             eye(c, 42 + px, 43 + py, 2.6f, 3.4f * blinkOpen(), 0.9f);
             eye(c, 58 + px, 43 + py, 2.6f, 3.4f * blinkOpen(), 0.9f);
@@ -400,7 +427,7 @@ public class CatView extends View {
         if (mouth > 0.15f) {
             fillOval(c, 50, 53.6f, 2.2f, 2.4f * mouth, MOUTH);
             strokeOval(c, 50, 53.6f, 2.2f, 2.4f * mouth, 1.2f);
-        } else if (sad) {
+        } else if (down) {
             path.reset();
             path.moveTo(46.5f, 54.5f);
             path.quadTo(50, 51.5f, 53.5f, 54.5f);
@@ -550,6 +577,8 @@ public class CatView extends View {
 
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                // 퀴즈 화면처럼 스크롤 안에 있어도 쓰다듬는 손가락을 스크롤에 뺏기지 않게 한다
+                getParent().requestDisallowInterceptTouchEvent(true);
                 touching = true;
                 petNotified = false;
                 petDistance = 0f;
@@ -564,6 +593,7 @@ public class CatView extends View {
                 if (onHead(x, y)) petDistance += step;
                 if (petDistance > 45f) { // 한 번 스치는 것 말고 몇 번 문질러야 쓰다듬기로 본다
                     happyTarget = 1f;
+                    sulkUntil = -1f; // 쓰다듬어 주면 시무룩이 풀린다
                     if (!petNotified && listener != null) listener.onPet();
                     petNotified = true;
                 }
