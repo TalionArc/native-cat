@@ -44,6 +44,10 @@ public class QuizActivity extends AppCompatActivity {
     private final Button[] choiceButtons = new Button[4];
     private EditText editSpelling;
     private Button buttonCheck, buttonNext;
+    private View groupDone;
+    private StampView stampView;
+    private TextView textDone;
+    private Button buttonDone;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +72,10 @@ public class QuizActivity extends AppCompatActivity {
         editSpelling = findViewById(R.id.editSpelling);
         buttonCheck = findViewById(R.id.buttonCheck);
         buttonNext = findViewById(R.id.buttonNext);
+        groupDone = findViewById(R.id.groupDone);
+        stampView = findViewById(R.id.stampView);
+        textDone = findViewById(R.id.textDone);
+        buttonDone = findViewById(R.id.buttonDone);
 
         int[] choiceIds = {R.id.choice0, R.id.choice1, R.id.choice2, R.id.choice3};
         for (int i = 0; i < choiceButtons.length; i++) {
@@ -84,6 +92,7 @@ public class QuizActivity extends AppCompatActivity {
             index++;
             showQuestion();
         });
+        buttonDone.setOnClickListener(v -> finish());
 
         quizWords = pickWords();
         showQuestion();
@@ -183,15 +192,22 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void showSummary() {
-        String message = quizWords.isEmpty()
-                ? "풀 단어가 없어요. 단어장을 확인해 주세요."
-                : quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요!";
-        new AlertDialog.Builder(this)
-                .setTitle("오늘의 퀴즈 끝")
-                .setMessage(message)
-                .setCancelable(false)
-                .setPositiveButton("냥이한테 가기", (dialog, which) -> finish())
-                .show();
+        if (quizWords.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("오늘의 퀴즈 끝")
+                    .setMessage("풀 단어가 없어요. 단어장을 확인해 주세요.")
+                    .setCancelable(false)
+                    .setPositiveButton("냥이한테 가기", (dialog, which) -> finish())
+                    .show();
+            return;
+        }
+        // 다 풀면 냥이 앞발이 젤리 도장을 꾹 찍어 주고, 그다음 결과를 보여 준다.
+        textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요");
+        groupDone.setVisibility(View.VISIBLE);
+        stampView.stamp(() -> {
+            textDone.setVisibility(View.VISIBLE);
+            buttonDone.setVisibility(View.VISIBLE);
+        });
     }
 
     private void hideKeyboard() {
