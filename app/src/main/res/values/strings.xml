@@ -6,4 +6,6 @@
     <string name="button_exam_date">시험 날짜</string>
     <string name="spelling_hint">영어로 쓰세요</string>
     <string name="button_check">확인</string>
+    <string name="quiz_done">오늘의 퀴즈 끝!</string>
+    <string name="button_done">냥이한테 가기</string>
 </resources>
