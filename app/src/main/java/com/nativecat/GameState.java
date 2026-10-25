@@ -10,6 +10,7 @@ import com.nativecat.word.WordBook;
 import com.nativecat.word.WrongNote;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,6 +49,15 @@ public class GameState {
 
     public boolean isLearned(Word word) {
         return learned.contains(word.english);
+    }
+
+    /** 외운 단어들 (단어장 순서) */
+    public List<Word> learnedWords() {
+        List<Word> result = new ArrayList<>();
+        for (Word word : words) {
+            if (isLearned(word)) result.add(word);
+        }
+        return result;
     }
 
     /** 0~4. 규칙이 범위를 벗어난 값을 줘도 화면이 죽지 않게 잘라 둔다. */

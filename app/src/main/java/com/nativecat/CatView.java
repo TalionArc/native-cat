@@ -63,6 +63,7 @@ public class CatView extends View {
     private float squash, squashSpeed;                     // 눌렸을 때 찌그러짐 (용수철)
     private float mouth;                                   // 입 벌림 (0 ~ 1)
     private float sulk;                                    // 시무룩 (0 ~ 1)
+    private boolean talking;                               // 말하는 중 (CatVoice)
     private boolean touching, petNotified;
     private float lastX, lastY, petDistance, moveDistance;
 
@@ -101,6 +102,11 @@ public class CatView extends View {
 
     public void setListener(Listener listener) {
         this.listener = listener;
+    }
+
+    /** 말하는 동안 입을 오물오물 움직인다. CatVoice 가 말을 시작하고 끝낼 때 부른다. */
+    public void setTalking(boolean talking) {
+        this.talking = talking;
     }
 
     /** 사료 그릇에서 한 알씩 집어 두 번 먹는다(약 2.8초). */
@@ -179,6 +185,11 @@ public class CatView extends View {
         // 좋아하면 고개를 살짝 기울이고, 시무룩하면 반대쪽으로 떨군다
         tilt = approach(tilt, tiltTarget + happy * 8f - sulk * 7f, dt, 6f);
         mouth = approach(mouth, 0f, dt, 3f);
+        // 말하는 동안은 한 음절(0.15초쯤)마다 입을 벌렸다 오므린다. 크기를 조금씩 달리해 말하는 것처럼 보이게 한다.
+        if (talking) {
+            float syllable = Math.abs((float) Math.sin(time * 21)) * (0.7f + 0.3f * (float) Math.sin(time * 7.3));
+            mouth = Math.max(mouth, 0.2f + 0.8f * syllable);
+        }
 
         // 찌그러짐은 용수철처럼 몇 번 출렁이다 돌아온다
         squashSpeed += (-170f * squash - 9f * squashSpeed) * dt;
