@@ -31,6 +31,7 @@ import java.util.Random;
 public class QuizActivity extends AppCompatActivity {
 
     private GameState state;
+    private CatVoice voice;
     private final Random random = new Random();
     private List<Word> quizWords;
     private int index;
@@ -93,9 +94,20 @@ public class QuizActivity extends AppCompatActivity {
             showQuestion();
         });
         buttonDone.setOnClickListener(v -> finish());
+        voice = new CatVoice(this, talking -> catView.setTalking(talking));
+        // 뜻 고르기 문제에서는 영어 단어를 누르면 냥이가 다시 읽어 준다
+        textPrompt.setOnClickListener(v -> {
+            if (question != null && index < quizWords.size()) voice.speak(quizWords.get(index).english);
+        });
 
         quizWords = pickWords();
         showQuestion();
+    }
+
+    @Override
+    protected void onDestroy() {
+        voice.shutdown();
+        super.onDestroy();
     }
 
     // 틀린 단어를 먼저, 그다음 아직 안 외운 단어, 마지막으로 외운 단어 순서로 고른다.
@@ -143,7 +155,7 @@ public class QuizActivity extends AppCompatActivity {
         } else {
             question = QuizMaker.makeMeaningQuestion(state.words, word, random);
             textPrompt.setText(word.english);
-            textHint.setText("뜻을 골라 보세요");
+            textHint.setText("뜻을 골라 보세요 · 단어를 누르면 다시 읽어 줘요");
             groupSpelling.setVisibility(View.GONE);
             groupChoices.setVisibility(View.VISIBLE);
             for (int i = 0; i < choiceButtons.length; i++) {
@@ -155,6 +167,7 @@ public class QuizActivity extends AppCompatActivity {
                     choiceButtons[i].setVisibility(View.GONE);
                 }
             }
+            voice.speak(word.english); // 철자 쓰기 문제는 읽으면 답이 되므로 뜻 고르기 문제만 먼저 읽는다
         }
     }
 
@@ -187,6 +200,7 @@ public class QuizActivity extends AppCompatActivity {
             catView.sulk();
             textResult.setText("아쉬워요. 정답은 " + rightAnswer + "\n오답 노트에 넣어 둘게요");
         }
+        if (question == null) voice.speak(word.english); // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다
         buttonNext.setText(index + 1 < quizWords.size() ? "다음 문제" : "결과 보기");
         buttonNext.setVisibility(View.VISIBLE);
     }

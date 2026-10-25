@@ -19,11 +19,14 @@ import com.nativecat.word.Word;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Random;
 
 /** 냥이 방(첫 화면). 담당: 팀원 A */
 public class MainActivity extends AppCompatActivity {
 
     private GameState state;
+    private CatVoice voice;
+    private final Random random = new Random();
     private TextView textDday, textSpeech, textStage, textNext;
     private CatView catView;
     private ProgressBar progressStage;
@@ -54,10 +57,19 @@ public class MainActivity extends AppCompatActivity {
         progressStage = findViewById(R.id.progressStage);
         buttonWrongNote = findViewById(R.id.buttonWrongNote);
 
+        voice = new CatVoice(this, talking -> catView.setTalking(talking));
         catView.setListener(new CatView.Listener() {
             @Override
             public void onPet() {
-                saySoon("골골골… 거기 좋아요");
+                // 외운 단어가 있으면 그중 하나를 원어민 발음으로 말해 준다 (쓰다듬기가 곧 복습)
+                List<Word> learned = state.learnedWords();
+                if (learned.isEmpty()) {
+                    saySoon("골골골… 거기 좋아요");
+                } else {
+                    Word word = learned.get(random.nextInt(learned.size()));
+                    saySoon("골골… " + word.english + "! (" + word.meaning + ")");
+                    voice.speak(word.english);
+                }
             }
 
             @Override
@@ -69,6 +81,12 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(this, QuizActivity.class)));
         buttonWrongNote.setOnClickListener(v -> showWrongNote());
         findViewById(R.id.buttonExamDate).setOnClickListener(v -> pickExamDate());
+    }
+
+    @Override
+    protected void onDestroy() {
+        voice.shutdown();
+        super.onDestroy();
     }
 
     @Override
