@@ -40,7 +40,17 @@ public class GrowthRules {
      * 예: 0 → 30, 25 → 5, 30 → 50, 249 → 1, 250 → 0, 음수 → 30
      */
     public static int wordsToNextStage(int learnedCount) {
-        // TODO(C-2): stageFor 와 STAGE_START 를 써서 계산한다. 지금은 가짜로 늘 30이다.
-        return 30;
+        // 외운 단어 수가 음수이면 0개로 보고 계산한다.
+        int count = Math.max(0, learnedCount);
+
+        // C-1에서 구현한 메서드로 현재 진화 단계를 구한다.
+        int currentStage = stageFor(count);
+
+        // 현재 단계가 마지막 단계이면 남은 단어 수는 0이다.
+        if (currentStage == STAGE_START.length - 1){
+            return 0;
+        }
+        // 다음 단계의 시작 단어 수에서 현재 외운 단어 수를 빼서 반환한다.
+        return STAGE_START[currentStage + 1]- count;
     }
 }
