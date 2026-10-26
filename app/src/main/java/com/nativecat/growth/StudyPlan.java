@@ -11,9 +11,8 @@ public class StudyPlan {
      * 예: 10/14 → 10/20 은 6, 12/31 → 다음 해 1/1 은 1, 10/20 → 10/14 는 -6
      */
     public static int daysLeft(LocalDate today, LocalDate exam) {
-        // TODO(C-3): 날짜 차이를 구한다. 힌트: java.time.temporal.ChronoUnit.DAYS.between
-        //  지금은 가짜로 늘 7이다.
-        return 7;
+        // 오늘부터 시험일까지의 날짜 차이를 구하고 int형으로 변환하여 반환한다.
+        return (int) java.time.temporal.ChronoUnit.DAYS.between(today, exam);
     }
 
     /**
@@ -22,7 +21,15 @@ public class StudyPlan {
      * 남은 날이 0 이하면 남은 단어 전부, 남은 단어가 0 이하면 0.
      */
     public static int dailyGoal(int wordsLeft, int daysLeft) {
-        // TODO(C-4): 위 규칙대로 만든다. 지금은 가짜로 늘 10이다.
-        return 10;
+        // 남은 단어 수가 0 이하이면 외울 단어가 없으므로 0을 반환한다.
+        if (wordsLeft <= 0){
+            return 0;
+        }
+
+        //시험 당일이거나 시험이 지났으면 남은 단어 수 전부를 반환한다.
+        if (daysLeft <= 0){
+            return wordsLeft;
+        }
+        return (int) Math.ceil((double) wordsLeft / daysLeft);
     }
 }
