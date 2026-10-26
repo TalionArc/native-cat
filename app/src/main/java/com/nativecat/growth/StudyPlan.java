@@ -11,9 +11,8 @@ public class StudyPlan {
      * 예: 10/14 → 10/20 은 6, 12/31 → 다음 해 1/1 은 1, 10/20 → 10/14 는 -6
      */
     public static int daysLeft(LocalDate today, LocalDate exam) {
-        // TODO(C-3): 날짜 차이를 구한다. 힌트: java.time.temporal.ChronoUnit.DAYS.between
-        //  지금은 가짜로 늘 7이다.
-        return 7;
+        // 오늘부터 시험일까지의 날짜 차이를 구하고 int형으로 변환하여 반환한다.
+        return (int) java.time.temporal.ChronoUnit.DAYS.between(today, exam);
     }
 
     /**
