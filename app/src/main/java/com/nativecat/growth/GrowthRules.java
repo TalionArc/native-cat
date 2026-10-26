@@ -17,7 +17,21 @@ public class GrowthRules {
      * 예: 0~29 → 0, 30~79 → 1, 80~149 → 2, 150~249 → 3, 250 이상 → 4, 음수 → 0
      */
     public static int stageFor(int learnedCount) {
-        // TODO(C-1): STAGE_START 를 써서 계산한다. 지금은 가짜로 늘 0(아기냥)이다.
+        // 외운 단어 수가 음수이면 아기냥 단계인 0을 반환한다.
+        if (learnedCount < 0){
+            return 0;
+        }
+
+        //가장 높은 단계부터 첫 번째 단계까지 차례대로 확인한다.
+        for (int i = STAGE_START.length -1; i>= 0; i--){
+            // 현재 단계의 시작 단어 수 이상인지 확인한다.
+            if (learnedCount >= STAGE_START[i]) {
+                // 조건을 만족하는 가장 높은 단계 번호를 변환한다.
+                return i;
+            }
+        }
+
+        //어떤 단계 조건에도 해당하지 않으면 0을 변환한다.
         return 0;
     }
 
