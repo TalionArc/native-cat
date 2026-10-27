@@ -2,6 +2,7 @@ package com.nativecat.word;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collections;
 import java.util.Random;
 
 /**
@@ -18,12 +19,46 @@ import java.util.Random;
 public class QuizMaker {
 
     public static Question makeMeaningQuestion(List<Word> words, Word answer, Random random) {
-        // TODO(B-3): 위 규칙대로 만든다. 지금은 정답이 늘 첫 번째인 가짜 문제를 돌려준다.
         List<String> choices = new ArrayList<>();
+
+        if (words == null || answer == null) {
+            return new Question(answer, choices, 0);
+        }
+
+        // 1. 다른 뜻 후보 목록 만들기 (정답의 뜻과 같거나 중복되는 뜻 제외)
+        List<String> otherMeanings = new ArrayList<>();
+        for (Word word : words) {
+            if (word != null) {
+                String meaning = word.meaning;
+                // 정답 뜻과 다르고, 아직 후보에 포함되지 않은 뜻일 때만 추가
+                if (!meaning.equals(answer.meaning) && !otherMeanings.contains(meaning)) {
+                    otherMeanings.add(meaning);
+                }
+            }
+        }
+
+        // 2. 다른 뜻 후보들을 random을 이용해 섞기
+        if (random != null) {
+            Collections.shuffle(otherMeanings, random);
+        }
+
+        // 3. 앞에서 최대 3개까지 고르기
+        int takeCount = Math.min(3, otherMeanings.size());
+        for (int i = 0; i < takeCount; i++) {
+            choices.add(otherMeanings.get(i));
+        }
+
+        // 4. 정답 뜻 넣기
         choices.add(answer.meaning);
-        choices.add("가짜 보기 1");
-        choices.add("가짜 보기 2");
-        choices.add("가짜 보기 3");
-        return new Question(answer, choices, 0);
+
+        // 5. 전체 보기 다시 섞기
+        if (random != null) {
+            Collections.shuffle(choices, random);
+        }
+
+        // 6. 섞은 뒤 정답 뜻이 있는 자리(인덱스) 찾기
+        int answerIndex = choices.indexOf(answer.meaning);
+
+        return new Question(answer, choices, answerIndex);
     }
 }
