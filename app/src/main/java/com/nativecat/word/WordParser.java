@@ -16,13 +16,50 @@ import java.util.List;
 public class WordParser {
 
     public static Word parseLine(String line) {
-        // TODO(B-1): 위 규칙대로 만든다. 지금은 가짜로 늘 null 을 돌려준다.
-        return null;
+        if (line == null) {
+            return null;
+        }
+
+        // 1. 앞뒤 공백 제거
+        String trimmed = line.trim();
+
+        // 2. 빈 줄이거나 '#'으로 시작하는 주석인 경우 null 반환
+        if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+            return null;
+        }
+
+        // 3. 첫 번째 쉼표(,) 위치 찾기
+        int commaIndex = trimmed.indexOf(',');
+        if (commaIndex == -1) {
+            return null; // 쉼표가 없으면 null
+        }
+
+        // 4. 쉼표를 기준으로 영어와 뜻 분리 후 각각 앞뒤 공백 제거
+        String english = trimmed.substring(0, commaIndex).trim();
+        String korean = trimmed.substring(commaIndex + 1).trim();
+
+        // 5. 영어나 뜻 중 하나라도 비어 있는 경우 null 반환 (예: ",사과", "apple,", "apple,   ")
+        if (english.isEmpty() || korean.isEmpty()) {
+            return null;
+        }
+
+        return new Word(english, korean);
     }
 
     /** 여러 줄을 한꺼번에 바꾼다. parseLine 이 null 을 돌려준 줄은 건너뛴다. */
     public static List<Word> parseAll(List<String> lines) {
-        // TODO(B-1): lines 를 하나씩 parseLine 에 넣고, null 이 아닌 것만 모아 돌려준다.
-        return new ArrayList<>();
+        List<Word> wordList = new ArrayList<>();
+        if (lines == null) {
+            return wordList;
+        }
+
+        for (String line : lines) {
+            Word word = parseLine(line);
+            if (word != null) {
+                wordList.add(word);
+            }
+        }
+
+        return wordList;
     }
 }
