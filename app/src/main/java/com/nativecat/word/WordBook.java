@@ -2,6 +2,12 @@ package com.nativecat.word;
 
 import android.content.Context;
 
+import com.nativecat.R;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,11 +20,23 @@ import java.util.List;
 public class WordBook {
 
     public static List<Word> load(Context context) {
-        // TODO(B-2): context.getResources().openRawResource(R.raw.words) 로 파일을 열고
-        //  BufferedReader 로 한 줄씩 읽어 List<String> 에 모은 뒤 WordParser.parseAll 로 바꿔 돌려준다.
-        //  한글이 깨지지 않게 InputStreamReader 에 StandardCharsets.UTF_8 을 넘긴다.
-        //  지금은 화면이 돌아가게 가짜 단어 5개를 돌려준다.
-        return sample();
+        List<String> lines = new ArrayList<>();
+
+        // 파일 읽기 및 UTF-8 인코딩 적용 (try-with-resources 사용으로 안전하게 자원 해제)
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(context.getResources().openRawResource(R.raw.words), StandardCharsets.UTF_8))) {
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(line);
+            }
+        } catch (IOException e) {
+            // 예외 발생 시 빈 목록 반환
+            return new ArrayList<>();
+        }
+
+        // B-1에서 만든 WordParser.parseAll을 이용해 List<Word>로 변환 후 반환
+        return WordParser.parseAll(lines);
     }
 
     private static List<Word> sample() {
