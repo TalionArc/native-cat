@@ -11,7 +11,21 @@ package com.nativecat.word;
 public class AnswerChecker {
 
     public static boolean isCorrectSpelling(String typed, Word word) {
-        // TODO(B-4): 위 규칙대로 만든다. 지금은 글자가 완전히 같을 때만 정답으로 본다.
-        return typed != null && typed.equals(word.english);
+
+        // 1. typed가 null이거나 word 또는 word.english가 null인 경우 안전하게 false 반환
+        if (typed == null || word == null || word.english == null) {
+            return false;
+        }
+
+        // 2. 앞뒤 공백 제거
+        String trimmedTyped = typed.trim();
+
+        // 3. 공백을 제거한 후 빈 문자열("")인지 체크 (공백뿐인 입력 방지)
+        if (trimmedTyped.isEmpty()) {
+            return false;
+        }
+
+        // 4. 대소문자 무시하고 정답 단어와 일치하는지 비교
+        return trimmedTyped.equalsIgnoreCase(word.english);
     }
 }
