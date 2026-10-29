@@ -138,7 +138,7 @@ public class QuizActivity extends AppCompatActivity {
         Word word = quizWords.get(index);
         answered = false;
         textProgress.setText((index + 1) + " / " + quizWords.size());
-        catView.setStage(state.stage());
+        catView.setStage(state.shownStage()); // 새 단계는 냥이 방에서 진화 연출을 본 뒤에 보여 준다
         textResult.setText("");
         buttonNext.setVisibility(View.GONE);
 

@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.os.SystemClock;
 import android.util.AttributeSet;
@@ -44,6 +46,7 @@ public class CatView extends View {
 
     private int stage;  // 0 아기냥 ~ 4 원어민냥
     private int mood;   // 0 배부름 ~ 3 가출
+    private int silhouette; // 0 이 아니면 냥이 전체를 이 색 하나로 그린다
     private Listener listener;
 
     // 시간
@@ -97,6 +100,16 @@ public class CatView extends View {
 
     public void setMood(int mood) {
         this.mood = mood;
+        invalidate();
+    }
+
+    /** 냥이를 한 가지 색 실루엣으로 그린다(0 이면 원래 색). 진화 연출과 도감의 아직 못 만난 단계에 쓴다. */
+    public void setSilhouette(int color) {
+        if (color == silhouette) return;
+        silhouette = color;
+        PorterDuffColorFilter filter = color == 0 ? null : new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+        fillPaint.setColorFilter(filter);
+        strokePaint.setColorFilter(filter);
         invalidate();
     }
 
