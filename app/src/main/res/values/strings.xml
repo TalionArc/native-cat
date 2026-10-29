@@ -8,4 +8,17 @@
     <string name="button_check">확인</string>
     <string name="quiz_done">오늘의 퀴즈 끝!</string>
     <string name="button_done">냥이한테 가기</string>
+    <string name="button_evolve_ok">좋아요</string>
+    <string name="menu_collection">냥이 도감</string>
+    <string name="menu_settings">설정</string>
+    <string name="collection_hint">냥이를 누르면 한마디 해요</string>
+    <string name="settings_title">설정</string>
+    <string name="settings_exam">시험 날짜</string>
+    <string name="settings_change">바꾸기</string>
+    <string name="settings_voice">냥이 목소리</string>
+    <string name="settings_voice_info">영어 단어를 원어민 발음으로 읽어 줘요</string>
+    <string name="settings_alarm">배고픔 알림</string>
+    <string name="settings_alarm_info">켜면 냥이가 배고플 때 알려 줘요 (알림은 준비 중)</string>
+    <string name="settings_reset">처음부터 다시</string>
+    <string name="settings_about">원어민 냥이 0.1 · AI기반 모바일 프로그래밍 8조</string>
 </resources>

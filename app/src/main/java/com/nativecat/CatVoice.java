@@ -81,8 +81,9 @@ public class CatVoice implements TextToSpeech.OnInitListener {
         }
     }
 
-    /** 영어 단어나 문장을 읽는다. 읽고 있던 말은 끊는다. */
+    /** 영어 단어나 문장을 읽는다. 읽고 있던 말은 끊는다. 설정에서 목소리를 껐으면 읽지 않는다. */
     public void speak(String text) {
+        if (!GameState.get(context).voiceOn) return;
         if (!ready) {
             pending = text;
             return;
