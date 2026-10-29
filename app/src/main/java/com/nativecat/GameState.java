@@ -45,6 +45,7 @@ public class GameState {
     private int learnedBeforeToday; // 오늘이 시작될 때 외운 단어 수. 오늘 목표는 이걸로 정해서 하루 동안 바뀌지 않는다.
     private int bestStage;          // 진화 연출까지 본 가장 높은 단계. 냥이 도감은 여기까지 열린다.
     private int demoBonus;          // 시연용으로 더한 단어 수. 저장하지 않아서 앱을 다시 켜면 사라진다.
+    private int demoBestStage;      // 시연 중에 진화 연출을 본 가장 높은 단계. 이것도 저장하지 않는다.
 
     private GameState(Context context) {
         words = WordBook.load(context);
@@ -77,15 +78,19 @@ public class GameState {
 
     /** 화면에 보여 줄 단계. 새 단계는 진화 연출을 본 뒤에 보여 준다. */
     public int shownStage() {
-        return Math.min(stage(), bestStage);
+        return Math.min(stage(), bestStage());
     }
 
     public int bestStage() {
-        return bestStage;
+        return Math.max(bestStage, demoBestStage);
     }
 
-    /** 진화 연출을 다 보면 부른다. */
+    /** 진화 연출을 다 보면 부른다. 시연 중에 본 진화는 저장하지 않아서 앱을 다시 켜면 시연 전으로 돌아간다. */
     public void markEvolved(int stage) {
+        if (demoBonus > 0) {
+            demoBestStage = Math.max(demoBestStage, stage);
+            return;
+        }
         bestStage = Math.max(bestStage, stage);
         save();
     }
