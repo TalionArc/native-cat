@@ -25,6 +25,13 @@ android {
                 enable = false
             }
         }
+        // 애니메이션 시안 실험용(a-animation 브랜치). ./gradlew assembleLab 으로 만들면 com.nativecat.lab
+        // ("냥이 시안")으로 따로 설치돼서 시연용 앱을 덮어쓰지 않는다. 시안 코드와 그림은 app/src/lab 에만 있다.
+        create("lab") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".lab"
+            matchingFallbacks += listOf("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
