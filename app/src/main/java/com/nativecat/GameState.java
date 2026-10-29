@@ -37,7 +37,8 @@ public class GameState {
 
     private final Set<String> learned = new HashSet<>(); // 한 번이라도 맞힌 단어(영어)
     private LocalDate today = LocalDate.now();
-    private int todayCorrect;
+    private int todayCorrect;       // 오늘 맞힌 횟수 (같은 단어를 또 맞혀도 센다)
+    private int learnedBeforeToday; // 오늘이 시작될 때 외운 단어 수. 오늘 목표는 이걸로 정해서 하루 동안 바뀌지 않는다.
 
     private GameState(Context context) {
         words = WordBook.load(context);
@@ -82,7 +83,14 @@ public class GameState {
     }
 
     public int dailyGoal() {
-        return StudyPlan.dailyGoal(words.size() - learnedCount(), daysLeft());
+        rollDay();
+        return StudyPlan.dailyGoal(words.size() - learnedBeforeToday, daysLeft());
+    }
+
+    /** 오늘 새로 외운 단어 수 */
+    public int learnedToday() {
+        rollDay();
+        return learnedCount() - learnedBeforeToday;
     }
 
     public int todayCorrect() {
@@ -104,12 +112,13 @@ public class GameState {
         wrongNote.add(word);
     }
 
-    // 날짜가 바뀌면 오늘 맞힌 수를 0으로 되돌린다.
+    // 날짜가 바뀌면 오늘 맞힌 수를 0으로 되돌리고, 오늘 목표의 기준을 다시 잡는다.
     private void rollDay() {
         LocalDate now = LocalDate.now();
         if (!now.equals(today)) {
             today = now;
             todayCorrect = 0;
+            learnedBeforeToday = learnedCount();
         }
     }
 }
