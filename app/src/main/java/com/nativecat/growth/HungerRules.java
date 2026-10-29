@@ -18,7 +18,22 @@ public class HungerRules {
      * 예: 0~11 → 0, 12~23 → 1, 24~47 → 2, 48 이상 → 3, 음수 → 0
      */
     public static int moodFor(long hoursSinceFed) {
-        // TODO(C-5): 위 기준 상수를 써서 계산한다. 지금은 가짜로 늘 0(배부름)이다.
+        // 가출 기준 시간 이상이면 기분 번호 3을 반환한다.
+        if (hoursSinceFed >= RUNAWAY_AFTER_HOURS) {
+            return 3;
+        }
+
+        //삐짐 기준 시간 이상이면 기분 번호 2를 반환한다.
+        if (hoursSinceFed >= SULKY_AFTER_HOURS) {
+            return 2;
+        }
+
+        // 배고픔 기준 시간 이상이면 기분 번호 1을 반환한다.
+        if (hoursSinceFed >= HUNGRY_AFTER_HOURS){
+            return 1;
+        }
+
+        // 배고픔 기준 전이거나 음수이면 배부름을 뜻하는 0을 반환한다.
         return 0;
     }
 }
