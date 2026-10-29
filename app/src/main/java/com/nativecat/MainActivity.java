@@ -127,7 +127,7 @@ public class MainActivity extends AppCompatActivity {
 
         int days = state.daysLeft();
         String dday = days > 0 ? "D-" + days : days == 0 ? "D-day" : "시험 끝";
-        textDday.setText(dday + " · 오늘 " + state.todayCorrect() + " / " + state.dailyGoal() + "단어");
+        textDday.setText(dday + " · 오늘 " + state.learnedToday() + " / " + state.dailyGoal() + "단어");
         buttonWrongNote.setText("오답 노트 " + state.wrongNote.size());
     }
 
