@@ -13,7 +13,6 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
@@ -110,10 +109,10 @@ public class MainActivity extends AppCompatActivity {
         buttonEvolveOk.setOnClickListener(v -> finishEvolution());
 
         // 시연용: 단계 이름을 길게 누르면 다음 단계까지 외운 것으로 친다(저장하지 않아서 앱을 다시 켜면 사라진다)
+        // 녹화 영상에 찍히지 않게 안내 문구는 띄우지 않는다.
         textStage.setOnLongClickListener(v -> {
             if (state.stage() >= GrowthRules.STAGE_START.length - 1) return false;
             state.demoNextStage();
-            Toast.makeText(this, "시연용: 다음 단계까지 외운 것으로 칠게요", Toast.LENGTH_SHORT).show();
             refresh();
             evolveIfNeeded(300);
             return true;
