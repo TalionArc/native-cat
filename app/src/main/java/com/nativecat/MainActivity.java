@@ -159,7 +159,7 @@ public class MainActivity extends AppCompatActivity {
     private void pickExamDate() {
         LocalDate date = state.examDate;
         new DatePickerDialog(this, (picker, year, month, day) -> {
-            state.examDate = LocalDate.of(year, month + 1, day); // DatePicker 의 month 는 0부터 센다.
+            state.setExamDate(LocalDate.of(year, month + 1, day)); // DatePicker 의 month 는 0부터 센다.
             refresh();
         }, date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth()).show();
     }
