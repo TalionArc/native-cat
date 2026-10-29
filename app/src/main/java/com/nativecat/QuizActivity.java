@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -39,6 +40,7 @@ public class QuizActivity extends AppCompatActivity {
     private boolean answered;
     private Question question; // 지금 문제가 뜻 고르기일 때만 쓴다.
 
+    private ScrollView scrollQuiz;
     private TextView textProgress, textPrompt, textHint, textResult;
     private CatView catView;
     private View groupChoices, groupSpelling;
@@ -59,10 +61,16 @@ public class QuizActivity extends AppCompatActivity {
             // 키보드가 올라오면 그만큼 비켜 준다.
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            // 화면이 줄면 ScrollView 는 입력칸까지만 보여 줘서 그 아래 "확인" 버튼이 가려진다.
+            // 철자 쓰기 중이면 화면이 다시 그려진 뒤(post) 맨 아래로 내려서 버튼까지 보이게 한다.
+            if (insets.isVisible(WindowInsetsCompat.Type.ime()) && groupSpelling.getVisibility() == View.VISIBLE) {
+                scrollQuiz.post(() -> scrollQuiz.smoothScrollTo(0, scrollQuiz.getChildAt(0).getHeight()));
+            }
             return insets;
         });
 
         state = GameState.get(this);
+        scrollQuiz = findViewById(R.id.scrollQuiz);
         textProgress = findViewById(R.id.textProgress);
         textPrompt = findViewById(R.id.textPrompt);
         textHint = findViewById(R.id.textHint);
