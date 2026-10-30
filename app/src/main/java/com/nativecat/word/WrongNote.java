@@ -16,8 +16,10 @@ public class WrongNote {
     private final List<Word> words = new ArrayList<>();
 
     public void add(Word word) {
-        // TODO(B-5): 이미 있으면 넣지 않게 한다. 지금은 같은 단어가 여러 번 들어간다.
-        words.add(word);
+        // 이미 목록에 존재하지 않는 경우에만 추가 (중복 방지)
+        if (word != null && !words.contains(word)) {
+            words.add(word);
+        }
     }
 
     public void remove(Word word) {
@@ -25,8 +27,8 @@ public class WrongNote {
     }
 
     public List<Word> all() {
-        // TODO(B-5): 복사본을 돌려준다. 지금은 안쪽 목록을 그대로 내준다.
-        return words;
+        // 내부 리스트의 변경을 막기 위해 새로운 ArrayList 복사본을 만들어 반환
+        return new ArrayList<>(words);
     }
 
     public boolean contains(Word word) {
