@@ -1,34 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 냥이 방(첫 화면). 담당: 팀원 A -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cream"
-    android:orientation="vertical">
+    android:background="@color/cream">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="24dp">
 
-        <TextView
-            android:id="@+id/textDday"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_chip"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="6dp"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+        <!-- 위쪽 막대: 가운데 D-day, 오른쪽 메뉴(냥이 도감, 설정) -->
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:layout_marginHorizontal="-12dp">
+
+            <TextView
+                android:id="@+id/textDday"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_chip"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="6dp"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </androidx.appcompat.widget.Toolbar>
 
         <TextView
             android:id="@+id/textSpeech"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_bubble"
             android:padding="14dp"
             android:textSize="16sp" />
@@ -39,6 +48,7 @@
             android:layout_height="260dp"
             android:contentDescription="@string/cat_description" />
 
+        <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->
         <TextView
             android:id="@+id/textStage"
             android:layout_width="wrap_content"
@@ -100,4 +110,65 @@
                 android:text="@string/button_exam_date" />
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+
+    <!-- 진화 연출: 단계가 오르면 덮는다 -->
+    <FrameLayout
+        android:id="@+id/groupEvolve"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F24A3B32"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <com.nativecat.EvolveView
+            android:id="@+id/evolveView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/textEvolveTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="@color/white"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <com.nativecat.CatView
+                android:id="@+id/evolveCat"
+                android:layout_width="240dp"
+                android:layout_height="240dp"
+                android:layout_marginTop="24dp"
+                android:contentDescription="@string/cat_description" />
+
+            <TextView
+                android:id="@+id/textEvolveMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:textColor="@color/white"
+                android:textSize="18sp"
+                android:visibility="invisible" />
+
+            <Button
+                android:id="@+id/buttonEvolveOk"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/button_evolve_ok"
+                android:textSize="18sp"
+                android:visibility="invisible" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

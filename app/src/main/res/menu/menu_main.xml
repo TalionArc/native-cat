@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 냥이 방 오른쪽 위 메뉴. 담당: 팀원 A -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menuCollection"
+        android:title="@string/menu_collection" />
+    <item
+        android:id="@+id/menuSettings"
+        android:title="@string/menu_settings" />
+</menu>
