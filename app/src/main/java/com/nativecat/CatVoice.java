@@ -45,7 +45,7 @@ public class CatVoice implements TextToSpeech.OnInitListener {
             Log.w("CatVoice", "영어 음성을 쓸 수 없음: status=" + status + ", result=" + result);
             if (!warned) {
                 warned = true;
-                Toast.makeText(context, "영어 음성이 없어서 냥이가 말을 못 해요. 설정의 텍스트 음성 변환에서 영어 음성을 받아 주세요.",
+                Toast.makeText(context, "영어 음성이 없어요. 기기 설정에서 받아 주세요.",
                         Toast.LENGTH_LONG).show();
             }
             return;

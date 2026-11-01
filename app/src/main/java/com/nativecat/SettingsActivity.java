@@ -68,7 +68,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void confirmReset() {
         new AlertDialog.Builder(this)
                 .setTitle("처음부터 다시")
-                .setMessage("외운 단어, 오답 노트, 냥이 도감이 모두 지워져요. 처음부터 할까요?")
+                .setMessage("외운 단어, 오답 노트, 도감이 모두 지워져요.")
                 .setPositiveButton("지우기", (dialog, which) -> {
                     state.reset();
                     state = GameState.get(this);
