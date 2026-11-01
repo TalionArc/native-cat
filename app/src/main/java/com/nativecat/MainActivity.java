@@ -89,10 +89,10 @@ public class MainActivity extends AppCompatActivity {
                 // 외운 단어가 있으면 그중 하나를 원어민 발음으로 말해 준다 (쓰다듬기가 곧 복습)
                 List<Word> learned = state.learnedWords();
                 if (learned.isEmpty()) {
-                    saySoon("골골골… 거기 좋아요");
+                    saySoon("골골골!");
                 } else {
                     Word word = learned.get(random.nextInt(learned.size()));
-                    saySoon("골골… " + word.english + "! (" + word.meaning + ")");
+                    saySoon(word.english + " (" + word.meaning + ")");
                     voice.speak(word.english);
                 }
             }
@@ -159,7 +159,7 @@ public class MainActivity extends AppCompatActivity {
         boolean ate = correct > lastSeenCorrect;
         if (ate) {
             catView.eat();
-            saySoon("냠냠, 맛있다냥!");
+            saySoon("냠냠! 맛있다냥!");
         }
         lastSeenCorrect = correct;
         evolveIfNeeded(ate ? 3000 : 400);
@@ -178,18 +178,18 @@ public class MainActivity extends AppCompatActivity {
         if (stage >= lastStage) {
             progressStage.setMax(1);
             progressStage.setProgress(1);
-            textNext.setText("외운 단어 " + learned + "개 · 마지막 단계예요");
+            textNext.setText("외운 단어 " + learned + "개");
         } else {
             int size = GrowthRules.STAGE_START[stage + 1] - GrowthRules.STAGE_START[stage];
             int toNext = stage == state.stage() ? state.wordsToNextStage() : 0; // 진화를 기다리는 중이면 0
             progressStage.setMax(size);
             progressStage.setProgress(Math.max(0, size - toNext));
-            textNext.setText("외운 단어 " + learned + "개 · 다음 단계까지 " + toNext + "개");
+            textNext.setText("외운 단어 " + learned + "개, 다음 단계까지 " + toNext + "개");
         }
 
         int days = state.daysLeft();
         String dday = days > 0 ? "D-" + days : days == 0 ? "D-day" : "시험 끝";
-        textDday.setText(dday + " · 오늘 " + state.learnedToday() + " / " + state.dailyGoal() + "단어");
+        textDday.setText(dday + ", 오늘 " + state.learnedToday() + " / " + state.dailyGoal() + "단어");
         buttonWrongNote.setText("오답 노트 " + state.wrongNote.size());
     }
 
@@ -240,7 +240,7 @@ public class MainActivity extends AppCompatActivity {
         evolving = false;
         refresh();
         catView.eat(); // 새 모습으로 기념 한 끼
-        saySoon("짠! 새 모습 어때냥?");
+        saySoon("짠! 새 모습이다냥!");
     }
 
     // 냥이 반응 대사를 2.5초 보여 주고 원래 대사로 돌아간다.
