@@ -70,7 +70,7 @@ public class CollectionActivity extends AppCompatActivity {
 
     private void tapped(int stage, CatView cat) {
         if (!unlocked(stage)) {
-            Toast.makeText(this, "아직 못 만났어요. " + GrowthRules.STAGE_START[stage] + "단어를 외우면 만나요",
+            Toast.makeText(this, GrowthRules.STAGE_START[stage] + "단어를 외우면 만나요",
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -114,7 +114,7 @@ public class CollectionActivity extends AppCompatActivity {
             if (unlocked(position)) {
                 cat.setSilhouette(0);
                 name.setText(GrowthRules.STAGE_NAMES[position]);
-                info.setText(position == state.shownStage() ? start + "단어부터 · 지금 모습" : start + "단어부터");
+                info.setText(position == state.shownStage() ? start + "단어부터, 지금 모습" : start + "단어부터");
             } else {
                 cat.setSilhouette(LOCKED);
                 name.setText("???");

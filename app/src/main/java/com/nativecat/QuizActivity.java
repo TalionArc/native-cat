@@ -153,7 +153,7 @@ public class QuizActivity extends AppCompatActivity {
         if (index % 3 == 2) { // 세 문제마다 한 번은 철자 쓰기
             question = null;
             textPrompt.setText(word.meaning);
-            textHint.setText("영어로 써 보세요");
+            textHint.setText("영어로 써 주세요");
             groupChoices.setVisibility(View.GONE);
             groupSpelling.setVisibility(View.VISIBLE);
             editSpelling.setText("");
@@ -163,7 +163,7 @@ public class QuizActivity extends AppCompatActivity {
         } else {
             question = QuizMaker.makeMeaningQuestion(state.words, word, random);
             textPrompt.setText(word.english);
-            textHint.setText("뜻을 골라 보세요 · 단어를 누르면 다시 읽어 줘요");
+            textHint.setText("뜻을 골라 주세요");
             groupSpelling.setVisibility(View.GONE);
             groupChoices.setVisibility(View.VISIBLE);
             for (int i = 0; i < choiceButtons.length; i++) {
@@ -202,11 +202,11 @@ public class QuizActivity extends AppCompatActivity {
             state.markCorrect(word);
             correctCount++;
             catView.eat();
-            textResult.setText("정답! 냠냠, 냥이가 밥을 먹었어요");
+            textResult.setText("정답이에요! 잘하셨어요.");
         } else {
             state.markWrong(word);
             catView.sulk();
-            textResult.setText("아쉬워요. 정답은 " + rightAnswer + "\n오답 노트에 넣어 둘게요");
+            textResult.setText("아쉬워요! 다음엔 맞히실 수 있을 거예요.\n정답: " + rightAnswer);
         }
         if (question == null) voice.speak(word.english); // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다
         buttonNext.setText(index + 1 < quizWords.size() ? "다음 문제" : "결과 보기");
