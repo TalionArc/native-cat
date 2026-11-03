@@ -132,6 +132,15 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
+        <!-- 배고픔 알림이 어떻게 뜨는지 바로 띄워 본다 (C-14 확인용) -->
+        <Button
+            android:id="@+id/buttonAlarmPreview"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/settings_alarm_preview" />
+
         <Button
             android:id="@+id/buttonReset"
             style="@style/Widget.Material3.Button.TonalButton"
