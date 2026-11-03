@@ -13,6 +13,23 @@ public class HungerRules {
     public static final int RUNAWAY_AFTER_HOURS = 48;
     public static final String[] MOOD_NAMES = {"배부름", "배고픔", "삐짐", "가출"};
 
+    // 배부름(0~100)으로 기분을 정할 때의 기준 (C-8)
+    public static final int HUNGRY_AT = 40;                 // 이하면 배고픔
+    public static final int SULKY_AT = 15;                  // 이하면 삐짐
+    public static final int RUNAWAY_AFTER_ZERO_HOURS = 24;  // 배부름 0인 채로 이만큼 지나면 가출
+
+    /**
+     * [C-8] 배부름 fullness 와, 배부름이 0이 된 뒤 지난 시간(분) minutesAtZero 로 기분 번호를 구한다.
+     * fullness 가 0 이하이고 minutesAtZero 가 RUNAWAY_AFTER_ZERO_HOURS 시간 이상이면 3,
+     * fullness 가 SULKY_AT 이하면 2, HUNGRY_AT 이하면 1, 아니면 0.
+     * 예: (100, 0) → 0, (40, 0) → 1, (15, 0) → 2, (0, 600) → 2, (0, 1440) → 3
+     * 아래 moodFor(C-5)는 그대로 둔다.
+     */
+    public static int moodForFullness(int fullness, long minutesAtZero) {
+        // TODO(C-8): 위 규칙대로 만든다. 지금은 가짜로 늘 배부름(0)이다.
+        return 0;
+    }
+
     /**
      * [C-5] 마지막으로 밥을 먹은 뒤 지난 시간(시간 단위)으로 기분 번호를 구한다.
      * 예: 0~11 → 0, 12~23 → 1, 24~47 → 2, 48 이상 → 3, 음수 → 0
