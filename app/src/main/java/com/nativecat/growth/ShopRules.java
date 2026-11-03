@@ -1,0 +1,27 @@
+package com.nativecat.growth;
+
+/**
+ * 상점과 사료 봉지가 쓰는 규칙. 담당: 팀원 C
+ * 상점 화면(ShopActivity, 팀원 A)이 이 메서드들을 부른다.
+ */
+public class ShopRules {
+
+    /**
+     * [C-10] 가진 코인 coins 로 값이 price 인 물건을 살 수 있으면 true.
+     * 값이 음수면(잘못된 값) false.
+     * 예: (20, 10) → true, (10, 10) → true, (9, 10) → false, (0, 0) → true, (50, -5) → false
+     */
+    public static boolean canBuy(int coins, int price) {
+        // TODO(C-10): 위 규칙대로 만든다. 지금은 가짜로 늘 살 수 있다.
+        return true;
+    }
+
+    /**
+     * [C-10] 물건을 사고 남는 코인. 살 수 없으면(canBuy 가 false) 코인을 줄이지 않는다.
+     * 예: (20, 10) → 10, (10, 10) → 0, (9, 10) → 9
+     */
+    public static int pay(int coins, int price) {
+        // TODO(C-10): canBuy 를 불러 확인한 뒤 뺀다. 지금은 가짜로 코인이 줄지 않는다.
+        return coins;
+    }
+}

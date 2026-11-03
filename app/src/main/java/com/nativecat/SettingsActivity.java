@@ -1,26 +1,36 @@
 package com.nativecat;
 
+import android.Manifest;
 import android.app.DatePickerDialog;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.nativecat.growth.HungerNotifier;
 
 import java.time.LocalDate;
 
 /**
  * 설정: 시험 날짜, 냥이 목소리, 배고픔 알림, 처음부터 다시. 담당: 팀원 A
- * 고른 값은 GameState 에 저장한다. 배고픔 알림은 켜고 끄는 값만 저장하고, 알림을 보내는 일은 다음 카드(C)에서 한다.
+ * 고른 값은 GameState 에 저장한다. 배고픔 알림은 켜고 끄는 값만 저장하고,
+ * 알림을 보낼지 정하는 일(C-13)과 띄우는 일(C-14)은 C 카드에서 한다.
+ * "알림 미리 보기"는 C-14가 만든 알림을 바로 띄워 본다.
  */
 public class SettingsActivity extends AppCompatActivity {
+
+    private static final int REQUEST_NOTIFY = 1;
 
     private GameState state;
     private TextView textExamDate;
@@ -45,8 +55,32 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.buttonExam).setOnClickListener(v -> pickExamDate());
         switchVoice.setOnCheckedChangeListener((button, checked) -> state.setVoiceOn(checked));
         switchAlarm.setOnCheckedChangeListener((button, checked) -> state.setAlarmOn(checked));
+        findViewById(R.id.buttonAlarmPreview).setOnClickListener(v -> previewAlarm());
         findViewById(R.id.buttonReset).setOnClickListener(v -> confirmReset());
         show();
+    }
+
+    // 배고픔 알림을 바로 띄워 본다. 안드로이드 13부터는 처음 한 번 알림 권한을 묻는다.
+    private void previewAlarm() {
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                   != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFY);
+            return;
+        }
+        HungerNotifier.show(this, CatLook.speechFor(1));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_NOTIFY) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            HungerNotifier.show(this, CatLook.speechFor(1));
+        } else {
+            Toast.makeText(this, "알림을 허용해야 냥이가 부를 수 있어요", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void show() {

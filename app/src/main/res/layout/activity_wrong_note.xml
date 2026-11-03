@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 오답 노트 화면. 담당: 팀원 B (B-10)
+     바깥 FrameLayout(root)은 상태 표시줄에 가리지 않게 팀원 A가 둔 틀이라 그대로 둔다.
+     화면에 놓을 것은 안쪽 LinearLayout(content) 안에 넣는다. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- TODO(B-10): 이 안내 글을 지우고 제목, 빈 안내, 목록, 닫기 버튼을 놓는다. -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="오답 노트 화면은 B-10에서 만든다" />
+
+    </LinearLayout>
+</FrameLayout>
