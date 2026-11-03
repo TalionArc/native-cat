@@ -15,7 +15,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
@@ -24,6 +23,8 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.nativecat.growth.GrowthRules;
 import com.nativecat.word.Word;
+import com.nativecat.word.WordListActivity;
+import com.nativecat.word.WrongNoteActivity;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -104,7 +105,8 @@ public class MainActivity extends AppCompatActivity {
         });
         findViewById(R.id.buttonQuiz).setOnClickListener(v ->
                 startActivity(new Intent(this, QuizActivity.class)));
-        buttonWrongNote.setOnClickListener(v -> showWrongNote());
+        buttonWrongNote.setOnClickListener(v ->
+                startActivity(new Intent(this, WrongNoteActivity.class)));
         findViewById(R.id.buttonExamDate).setOnClickListener(v -> pickExamDate());
         buttonEvolveOk.setOnClickListener(v -> finishEvolution());
 
@@ -129,6 +131,9 @@ public class MainActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.menuCollection) {
             startActivity(new Intent(this, CollectionActivity.class));
+            return true;
+        } else if (item.getItemId() == R.id.menuWordList) {
+            startActivity(new Intent(this, WordListActivity.class));
             return true;
         } else if (item.getItemId() == R.id.menuSettings) {
             startActivity(new Intent(this, SettingsActivity.class));
@@ -248,24 +253,6 @@ public class MainActivity extends AppCompatActivity {
         textSpeech.removeCallbacks(restoreSpeech);
         textSpeech.setText(line);
         textSpeech.postDelayed(restoreSpeech, 2500);
-    }
-
-    // 임시 창. 12주(어댑터 뷰)를 배운 뒤 카드 B-6에서 제대로 된 화면으로 바꾼다.
-    private void showWrongNote() {
-        List<Word> words = state.wrongNote.all();
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("오답 노트")
-                .setPositiveButton("닫기", null);
-        if (words.isEmpty()) {
-            builder.setMessage("틀린 단어가 없어요.");
-        } else {
-            String[] items = new String[words.size()];
-            for (int i = 0; i < words.size(); i++) {
-                items[i] = words.get(i).english + "   " + words.get(i).meaning;
-            }
-            builder.setItems(items, null);
-        }
-        builder.show();
     }
 
     private void pickExamDate() {

@@ -8,7 +8,10 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 
-/** [B-1] 전부 초록이면 B-1 끝. 이 파일은 고치지 않는다. */
+/**
+ * [B-1][B-9] 이 파일은 고치지 않는다.
+ * B-1이 끝나면 group 으로 시작하지 않는 테스트가, B-9가 끝나면 group 으로 시작하는 테스트가 초록이 된다.
+ */
 public class WordParserTest {
 
     @Test
@@ -56,5 +59,30 @@ public class WordParserTest {
         List<String> lines = Arrays.asList("# 단어장", "apple,사과", "", "book,책", "잘못된 줄");
         assertEquals(Arrays.asList(new Word("apple", "사과"), new Word("book", "책")),
                 WordParser.parseAll(lines));
+    }
+
+    @Test
+    public void group_단어마다_묶음_이름이_붙는다() {
+        List<String> lines = Arrays.asList("# 토익 단어", "apply,지원하다", "", "budget,예산");
+        List<Word> words = WordParser.parseAll(lines, Word.TOEIC);
+        assertEquals(Arrays.asList(new Word("apply", "지원하다"), new Word("budget", "예산")), words);
+        assertEquals(Word.TOEIC, words.get(0).group);
+        assertEquals(Word.TOEIC, words.get(1).group);
+    }
+
+    @Test
+    public void group_기본_묶음도_붙는다() {
+        List<Word> words = WordParser.parseAll(Arrays.asList("apple,사과"), Word.BASIC);
+        assertEquals(Word.BASIC, words.get(0).group);
+    }
+
+    @Test
+    public void group_null이면_빈_목록() {
+        assertEquals(0, WordParser.parseAll(null, Word.TOEIC).size());
+    }
+
+    @Test
+    public void group_원래_parseAll은_기본_묶음() {
+        assertEquals(Word.BASIC, WordParser.parseAll(Arrays.asList("apple,사과")).get(0).group);
     }
 }

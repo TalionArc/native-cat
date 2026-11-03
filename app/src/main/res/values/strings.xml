@@ -11,6 +11,7 @@
     <string name="button_evolve_ok">좋아요</string>
     <string name="menu_collection">냥이 도감</string>
     <string name="menu_settings">설정</string>
+    <string name="menu_word_list">단어장</string>
     <string name="collection_hint">누르면 한마디 해요</string>
     <string name="settings_title">설정</string>
     <string name="settings_exam">시험 날짜</string>
@@ -19,6 +20,7 @@
     <string name="settings_voice_info">영어 단어를 읽어 줘요</string>
     <string name="settings_alarm">배고픔 알림</string>
     <string name="settings_alarm_info">준비 중이에요</string>
+    <string name="settings_alarm_preview">알림 미리 보기</string>
     <string name="settings_reset">처음부터 다시</string>
     <string name="settings_about">원어민 냥이 0.1 - AI기반 모바일 프로그래밍 8조</string>
 </resources>
