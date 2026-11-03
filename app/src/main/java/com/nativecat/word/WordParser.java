@@ -62,4 +62,14 @@ public class WordParser {
 
         return wordList;
     }
+
+    /**
+     * [B-9] parseAll(lines)와 같지만, 만든 단어마다 묶음 이름 group 을 붙인다.
+     * 예: parseAll(["apple,사과"], "토익") → [apple / 사과 / 토익]
+     * 위의 parseAll(lines)는 지우지 않는다.
+     */
+    public static List<Word> parseAll(List<String> lines, String group) {
+        // TODO(B-9): 단어마다 new Word(영어, 뜻, group)으로 다시 만든다. 지금은 가짜로 묶음 없이(기본) 돌려준다.
+        return parseAll(lines);
+    }
 }
