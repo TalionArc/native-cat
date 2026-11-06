@@ -37,6 +37,9 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false" />
+        <activity
+            android:name=".ShopActivity"
+            android:exported="false" />
         <!-- 팀원 B 화면 (B-10, B-11, B-13) -->
         <activity
             android:name=".word.WrongNoteActivity"
