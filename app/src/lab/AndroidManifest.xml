@@ -3,6 +3,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 3D 냥이(Cat3DView)는 OpenGL ES 2.0 으로 그린다 -->
+    <uses-feature
+        android:glEsVersion="0x00020000"
+        android:required="true" />
+
     <application
         android:label="냥이 시안"
         tools:replace="android:label">
@@ -14,8 +19,9 @@
             <intent-filter tools:node="removeAll" />
         </activity>
 
+        <!-- 시안 2(3D 냥이)가 첫 화면이고, 시안 1(그림 변형)은 거기서 연다 -->
         <activity
-            android:name="com.nativecat.lab.AnimLabActivity"
+            android:name="com.nativecat.lab.Cat3DActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -23,6 +29,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name="com.nativecat.lab.AnimLabActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
