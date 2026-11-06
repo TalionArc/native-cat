@@ -1,10 +1,12 @@
 package com.nativecat;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -65,6 +67,8 @@ public class QuizActivity extends AppCompatActivity {
     private TextView textDone, textCoinPop, textFeed;
     private Button buttonDone, buttonFeed;
     private CatView doneCat;
+    private View groupQuizCat;     // 냥이와 코인 틀. 우다다 중에는 좌우로 뛰어다닌다(④).
+    private ValueAnimator udadaRun;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -103,6 +107,7 @@ public class QuizActivity extends AppCompatActivity {
         textCoinPop = findViewById(R.id.textCoinPop);
         textFeed = findViewById(R.id.textFeed);
         doneCat = findViewById(R.id.doneCat);
+        groupQuizCat = findViewById(R.id.groupQuizCat);
         textCoinPop.setCompoundDrawablesRelativeWithIntrinsicBounds(ItemArt.icon(this, "coin", 16), null, null, null);
 
         int[] choiceIds = {R.id.choice0, R.id.choice1, R.id.choice2, R.id.choice3};
@@ -134,6 +139,7 @@ public class QuizActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (udadaRun != null) udadaRun.cancel();
         voice.shutdown();
         super.onDestroy();
     }
@@ -231,11 +237,17 @@ public class QuizActivity extends AppCompatActivity {
         if (correct) {
             state.markCorrect(word);
             correctCount++;
-            if (BITE_ON_CORRECT) catView.bite();
-            else catView.cheer();
+            if (score.isUdada()) {
+                startUdada(); // 연속 정답이면 우다다: 먹는 대신 뛰어다닌다. 틀릴 때까지 이어진다.
+            } else if (BITE_ON_CORRECT) {
+                catView.bite();
+            } else {
+                catView.cheer();
+            }
             textResult.setText(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘하셨어요.");
         } else {
             state.markWrong(word);
+            stopUdada();
             catView.sulk();
             textResult.setText("아쉬워요! 다음엔 맞히실 수 있을 거예요.\n정답: " + rightAnswer);
         }
@@ -255,6 +267,7 @@ public class QuizActivity extends AppCompatActivity {
                     .show();
             return;
         }
+        stopUdada();
         // 다 풀면 냥이 앞발이 젤리 도장을 꾹 찍어 주고, 그다음 결과를 보여 준다.
         textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요\n코인 +"
                 + score.coins() + "개");
@@ -293,6 +306,29 @@ public class QuizActivity extends AppCompatActivity {
         } else {
             textFeed.setText("사료도 코인도 모자라요");
         }
+    }
+
+    // 우다다(④): 냥이와 코인 틀을 화면 폭 안에서 좌우로 오가게 한다. 냥이는 옮겨지는 쪽을 보고 달린다.
+    private void startUdada() {
+        if (udadaRun != null) return;
+        View row = (View) groupQuizCat.getParent();
+        float range = (row.getWidth() - row.getPaddingLeft() - row.getPaddingRight() - groupQuizCat.getWidth()) / 2f;
+        if (range <= 0f) return;
+        catView.setRunning(true);
+        udadaRun = ValueAnimator.ofFloat(0f, (float) (2 * Math.PI));
+        udadaRun.setDuration(2600);
+        udadaRun.setRepeatCount(ValueAnimator.INFINITE);
+        udadaRun.setInterpolator(new LinearInterpolator());
+        udadaRun.addUpdateListener(a -> groupQuizCat.setTranslationX(range * (float) Math.sin((float) a.getAnimatedValue())));
+        udadaRun.start();
+    }
+
+    private void stopUdada() {
+        if (udadaRun == null) return;
+        udadaRun.cancel();
+        udadaRun = null;
+        catView.setRunning(false);
+        groupQuizCat.animate().translationX(0f).setDuration(350).start(); // 제자리로 돌아온다
     }
 
     // 받은 코인이 냥이 옆에서 톡 떠올랐다가 사라진다.
