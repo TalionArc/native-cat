@@ -440,8 +440,10 @@ public class GameState {
         learnedBeforeToday = prefs.getInt("learnedBeforeToday", 0);
         bestStage = prefs.getInt("bestStage", 0);
         voiceOn = prefs.getBoolean("voiceOn", true);
+        // 코인이 생기기 전에 저장한 것이면 배부름, 코인, 사료는 처음 값 그대로 둔다.
+        // 배고픔 알림도 그때는 "준비 중"이라 늘 꺼진 채 저장됐으니 새 기본값(켜짐)을 쓴다.
+        if (!prefs.contains("coins")) return;
         alarmOn = prefs.getBoolean("alarmOn", true);
-        if (!prefs.contains("coins")) return; // 코인이 생기기 전에 저장한 것이면 배부름, 코인, 사료는 처음 값 그대로
         fullnessSaved = prefs.getInt("fullness", START_FULLNESS);
         fullnessSavedAt = prefs.getLong("fullnessAt", fullnessSavedAt);
         coins = prefs.getInt("coins", START_COINS);
