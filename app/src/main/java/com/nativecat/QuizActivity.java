@@ -30,7 +30,9 @@ import com.nativecat.word.Word;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -53,6 +55,8 @@ public class QuizActivity extends AppCompatActivity {
     private int index;
     private int correctCount;
     private boolean answered;
+    private final ArrayList<Boolean> history = new ArrayList<>(); // 이번 판 답 기록. 화면을 돌린 뒤 QuizScore 를 다시 센다.
+    private boolean restoring; // 화면을 돌린 뒤 되살리는 중(단어를 다시 읽지 않는다)
     private Question question; // 지금 문제가 뜻 고르기일 때만 쓴다.
 
     private ScrollView scrollQuiz;
@@ -133,8 +137,65 @@ public class QuizActivity extends AppCompatActivity {
             if (question != null && index < quizWords.size()) voice.speak(quizWords.get(index).english);
         });
 
-        quizWords = pickWords();
+        if (savedInstanceState == null) {
+            quizWords = pickWords();
+            showQuestion();
+        } else {
+            restore(savedInstanceState); // 화면을 돌렸으면 풀던 퀴즈를 이어서 푼다
+        }
+    }
+
+    // 화면을 돌리면 화면이 새로 만들어진다. 푸는 중인 퀴즈(단어, 몇 번째, 답 기록, 지금 문제의 보기와 결과)를 넘긴다.
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        ArrayList<String> english = new ArrayList<>();
+        for (Word word : quizWords) english.add(word.english);
+        out.putStringArrayList("words", english);
+        out.putInt("index", index);
+        out.putInt("correct", correctCount);
+        boolean[] answers = new boolean[history.size()];
+        for (int i = 0; i < answers.length; i++) answers[i] = history.get(i);
+        out.putBooleanArray("history", answers);
+        out.putBoolean("answered", answered);
+        out.putCharSequence("result", textResult.getText());
+        if (question != null) {
+            out.putStringArrayList("choices", new ArrayList<>(question.choices));
+            out.putInt("answerIndex", question.answerIndex);
+        }
+    }
+
+    private void restore(Bundle in) {
+        Map<String, Word> byEnglish = new HashMap<>();
+        for (Word word : state.words) byEnglish.put(word.english, word);
+        quizWords = new ArrayList<>();
+        ArrayList<String> english = in.getStringArrayList("words");
+        if (english != null) {
+            for (String e : english) {
+                Word word = byEnglish.get(e);
+                if (word != null) quizWords.add(word);
+            }
+        }
+        index = Math.min(in.getInt("index"), quizWords.size());
+        correctCount = in.getInt("correct");
+        boolean[] answers = in.getBooleanArray("history");
+        if (answers != null) {
+            for (boolean correct : answers) { // 코인과 연속 정답을 같은 순서로 다시 센다(코인은 이미 지갑에 있다)
+                history.add(correct);
+                score.record(correct);
+            }
+        }
+        restoring = true;
         showQuestion();
+        restoring = false;
+        if (index >= quizWords.size()) return; // 다 풀었으면 showQuestion 이 결과 화면을 띄웠다
+        ArrayList<String> choices = in.getStringArrayList("choices");
+        if (question != null && choices != null) { // 보기 순서를 돌리기 전과 같게
+            question = new Question(question.word, choices, in.getInt("answerIndex"));
+            showChoices();
+        }
+        if (in.getBoolean("answered")) lockAnswer(in.getCharSequence("result"));
+        if (score.isUdada()) groupQuizCat.post(this::startUdada); // 우다다 중이었으면 화면이 그려진 뒤 다시 뛴다
     }
 
     @Override
@@ -196,16 +257,21 @@ public class QuizActivity extends AppCompatActivity {
             textHint.setText("뜻을 골라 주세요");
             groupSpelling.setVisibility(View.GONE);
             groupChoices.setVisibility(View.VISIBLE);
-            for (int i = 0; i < choiceButtons.length; i++) {
-                if (i < question.choices.size()) {
-                    choiceButtons[i].setText(question.choices.get(i));
-                    choiceButtons[i].setEnabled(true);
-                    choiceButtons[i].setVisibility(View.VISIBLE);
-                } else {
-                    choiceButtons[i].setVisibility(View.GONE);
-                }
+            showChoices();
+            // 철자 쓰기 문제는 읽으면 답이 되므로 뜻 고르기 문제만 먼저 읽는다. 화면을 돌려 되살릴 때는 다시 읽지 않는다.
+            if (!restoring) voice.speak(word.english);
+        }
+    }
+
+    private void showChoices() {
+        for (int i = 0; i < choiceButtons.length; i++) {
+            if (i < question.choices.size()) {
+                choiceButtons[i].setText(question.choices.get(i));
+                choiceButtons[i].setEnabled(true);
+                choiceButtons[i].setVisibility(View.VISIBLE);
+            } else {
+                choiceButtons[i].setVisibility(View.GONE);
             }
-            voice.speak(word.english); // 철자 쓰기 문제는 읽으면 답이 되므로 뜻 고르기 문제만 먼저 읽는다
         }
     }
 
@@ -221,16 +287,13 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void finishAnswer(boolean correct, String rightAnswer) {
-        answered = true;
         Word word = quizWords.get(index);
-        for (Button button : choiceButtons) button.setEnabled(false);
-        editSpelling.setEnabled(false);
-        buttonCheck.setEnabled(false);
         hideKeyboard();
 
         // 코인은 QuizScore 가 센다(정답 2, 오답 1, 우다다 중 정답 4). 늘어난 만큼 가진 코인에 더한다.
         int before = score.coins();
         score.record(correct);
+        history.add(correct);
         int earned = Math.max(0, score.coins() - before);
         state.addCoins(earned);
 
@@ -244,15 +307,24 @@ public class QuizActivity extends AppCompatActivity {
             } else {
                 catView.cheer();
             }
-            textResult.setText(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘하셨어요.");
+            lockAnswer(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘하셨어요.");
         } else {
             state.markWrong(word);
             stopUdada();
             catView.sulk();
-            textResult.setText("아쉬워요! 다음엔 맞히실 수 있을 거예요.\n정답: " + rightAnswer);
+            lockAnswer("아쉬워요! 다음엔 맞히실 수 있을 거예요.\n정답: " + rightAnswer);
         }
         popCoins(earned);
         if (question == null) voice.speak(word.english); // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다
+    }
+
+    // 답을 낸 뒤의 모습: 보기와 입력을 막고 결과와 다음 버튼을 보인다. 화면을 돌려 되살릴 때도 쓴다.
+    private void lockAnswer(CharSequence result) {
+        answered = true;
+        for (Button button : choiceButtons) button.setEnabled(false);
+        editSpelling.setEnabled(false);
+        buttonCheck.setEnabled(false);
+        textResult.setText(result);
         buttonNext.setText(index + 1 < quizWords.size() ? "다음 문제" : "결과 보기");
         buttonNext.setVisibility(View.VISIBLE);
     }

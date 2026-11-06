@@ -68,6 +68,7 @@ public class GameState {
     public boolean voiceOn = true;     // 냥이 목소리 (설정)
     public boolean alarmOn = true;     // 배고픔 알림 (설정). 기본으로 켜 둔다.
     public boolean autoFeedOn = false; // 자동 먹기 (설정). 기본은 꺼짐.
+    public boolean autoBuyOn = false;  // 자동 먹기 때 봉지가 비면 코인으로 사 먹기 (설정). 기본은 꺼짐.
     public String wearHead = "";       // 입은 머리 꾸미기 id (없으면 "")
     public String wearNeck = "";       // 입은 목 꾸미기 id
 
@@ -213,9 +214,13 @@ public class GameState {
         return ATE;
     }
 
-    /** 자동 먹기가 켜져 있고 배부름이 AUTO_FEED_AT 이하면 사료 하나를 먹는다. 안 먹었으면 NONE. */
+    /**
+     * 자동 먹기가 켜져 있고 배부름이 AUTO_FEED_AT 이하면 사료 하나를 먹는다. 안 먹었으면 NONE.
+     * 봉지가 비었으면 "코인으로 사 먹기"(autoBuyOn)를 켰을 때만 코인으로 산다. 1시간 확인 작업이 앱을 꺼 둔 동안에도 부른다.
+     */
     public synchronized int autoFeedIfNeeded() {
         if (!autoFeedOn || fullness() > AUTO_FEED_AT) return NONE;
+        if (count("food") == 0 && !autoBuyOn) return NONE;
         return feed();
     }
 
@@ -241,6 +246,11 @@ public class GameState {
 
     public synchronized void setAutoFeedOn(boolean on) {
         autoFeedOn = on;
+        save();
+    }
+
+    public synchronized void setAutoBuyOn(boolean on) {
+        autoBuyOn = on;
         save();
     }
 
@@ -413,6 +423,7 @@ public class GameState {
                 .putString("wearHead", wearHead)
                 .putString("wearNeck", wearNeck)
                 .putBoolean("autoFeedOn", autoFeedOn)
+                .putBoolean("autoBuyOn", autoBuyOn)
                 .putString("lowDays", joinDays(lowDays))
                 .putString("hintDeclined", hintDeclined == null ? "" : hintDeclined.toString())
                 .putString("lastNotified", lastNotified == null ? "" : lastNotified.toString())
@@ -452,6 +463,7 @@ public class GameState {
         wearHead = prefs.getString("wearHead", "");
         wearNeck = prefs.getString("wearNeck", "");
         autoFeedOn = prefs.getBoolean("autoFeedOn", false);
+        autoBuyOn = prefs.getBoolean("autoBuyOn", false);
         lowDays.addAll(parseDays(prefs.getString("lowDays", "")));
         List<LocalDate> declined = parseDays(prefs.getString("hintDeclined", ""));
         hintDeclined = declined.isEmpty() ? null : declined.get(0);
