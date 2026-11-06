@@ -3,11 +3,16 @@
 
     <!-- 배고픔 알림(C-14). 안드로이드 13부터는 사용자에게 한 번 물어봐야 한다 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 발음 반응(②): 따라 말한 소리를 듣는다. 처음 마이크 버튼을 누를 때 묻는다 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- 안드로이드 11부터는 TTS 엔진을 찾으려면 이렇게 밝혀 둬야 한다 (냥이 목소리, CatVoice) -->
+    <!-- 안드로이드 11부터는 TTS 엔진과 음성 인식 서비스를 찾으려면 이렇게 밝혀 둬야 한다 (CatVoice, 발음 반응) -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

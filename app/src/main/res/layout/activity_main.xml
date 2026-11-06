@@ -101,7 +101,7 @@
             android:padding="14dp"
             android:textSize="16sp" />
 
-        <!-- 냥이와 방 물건: 왼쪽 아래 사료 봉지(끌어서 입에 넣는다)와 간식, 오른쪽 아래 실뭉치 -->
+        <!-- 냥이와 방 물건: 왼쪽 아래 사료 봉지(끌어서 입에 넣는다)와 간식, 오른쪽 아래 실뭉치, 오른쪽 위 따라 말하기 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="250dp">
@@ -171,6 +171,17 @@
                 android:contentDescription="@string/yarn_description"
                 android:padding="4dp"
                 android:visibility="gone" />
+
+            <!-- 따라 말하기(발음 반응): 냥이가 단어를 읽으면 따라 말한다 -->
+            <ImageView
+                android:id="@+id/buttonSay"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_badge"
+                android:contentDescription="@string/say_description"
+                android:padding="10dp"
+                android:src="@drawable/ic_mic" />
         </FrameLayout>
 
         <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->

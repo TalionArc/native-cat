@@ -8,6 +8,7 @@
     <string name="food_description">사료 봉지</string>
     <string name="snack_description">간식</string>
     <string name="yarn_description">실뭉치</string>
+    <string name="say_description">따라 말하기</string>
     <string name="shop_title">상점</string>
     <string name="button_feed">사료 주기</string>
     <string name="settings_auto_feed">알아서 먹기</string>
