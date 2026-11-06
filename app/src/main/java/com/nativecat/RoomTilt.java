@@ -7,6 +7,8 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.SystemClock;
 import android.view.Choreographer;
+import android.view.Display;
+import android.view.Surface;
 import android.view.View;
 
 /**
@@ -79,10 +81,16 @@ public class RoomTilt implements SensorEventListener, Choreographer.FrameCallbac
     public void onSensorChanged(SensorEvent event) {
         float ax = event.values[0], ay = event.values[1], az = event.values[2];
         float strength = (float) Math.sqrt(ax * ax + ay * ay + az * az);
-        // 오른쪽이 낮아지면 x 값이 음수가 된다. 낮은 쪽으로 굴러가게 부호를 바꿔 둔다.
+        // 센서 축은 폰의 원래(세로) 방향 기준이라, 화면을 돌렸으면 화면 가로축에 맞게 바꾼다(AccelerometerPlay 예제와 같다).
+        Display display = cat.getDisplay();
+        int rotation = display == null ? Surface.ROTATION_0 : display.getRotation();
+        float screenX = rotation == Surface.ROTATION_90 ? -ay
+                : rotation == Surface.ROTATION_180 ? -ax
+                : rotation == Surface.ROTATION_270 ? ay : ax;
+        // 화면 오른쪽이 낮아지면 screenX 가 음수가 된다. 낮은 쪽으로 굴러가게 부호를 바꿔 둔다.
         // 흔들거나 부딪힌 순간 값은 기울기가 아니라서, 세기가 중력 근처일 때만 기울기로 쓴다.
         float g = SensorManager.GRAVITY_EARTH;
-        if (strength > 0.7f * g && strength < 1.3f * g) gravityX = 0.85f * gravityX + 0.15f * -ax;
+        if (strength > 0.7f * g && strength < 1.3f * g) gravityX = 0.85f * gravityX + 0.15f * -screenX;
         long now = SystemClock.uptimeMillis();
         if (strength > SHAKE && now - lastShake > SHAKE_GAP) {
             lastShake = now;
