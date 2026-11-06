@@ -14,6 +14,7 @@ public class ShopItem {
     public static final int HEAD = 2;      // 머리 꾸미기 (한 번 사면 계속 가짐)
     public static final int NECK = 3;      // 목 꾸미기
     public static final int TOY = 4;       // 실뭉치 (한 번 사면 방에 놓임)
+    public static final int ROOM = 5;      // 방 가구, 캣타워 (한 번 사면 방에 놓임)
 
     public final String id;       // 저장할 때 쓰는 이름이자 그림 이름(ItemArt)
     public final String name;
@@ -37,9 +38,9 @@ public class ShopItem {
         return kind == HEAD || kind == NECK;
     }
 
-    /** 한 번만 사는 물건(꾸미기, 실뭉치) */
+    /** 한 번만 사는 물건(꾸미기, 실뭉치, 캣타워) */
     public boolean isKeep() {
-        return isDeco() || kind == TOY;
+        return isDeco() || kind == TOY || kind == ROOM;
     }
 
     public static final List<ShopItem> ALL = Arrays.asList(
@@ -47,6 +48,7 @@ public class ShopItem {
             new ShopItem("food5", "사료 5개", "하나에 8코인", 40, FOOD, "food", 5),
             new ShopItem("snack", "간식", "배부름 +10, 아주 좋아해요", 15, SNACK, "snack", 1),
             new ShopItem("yarn", "실뭉치", "방에서 굴리며 놀아요", 50, TOY, "yarn", 1),
+            new ShopItem("cattower", "캣타워", "공부할수록 층이 늘어요", 150, ROOM, "cattower", 1),
             new ShopItem("ribbon", "리본", "머리에 달아요", 30, HEAD, "ribbon", 1),
             new ShopItem("bell", "방울 목걸이", "딸랑딸랑", 40, NECK, "bell", 1),
             new ShopItem("bowtie", "나비넥타이", "멋쟁이 냥이", 50, NECK, "bowtie", 1),
