@@ -99,9 +99,11 @@ public class CatView extends View {
     private float groomStart = -1f, puzzleUntil = -1f, startleStart = -1f, rollStart = -1f, yarnStart = -1f;
     private int rollDir = 1;
     private float tailPhase;         // 꼬리 흔들기 위상. 달리면 빨라진다.
-    // 화면 쪽이 냥이를 옮기면(우다다, 기울기) 옮긴 거리(px)와 빠르기(px/초)로 움직이는 쪽(-1 왼쪽, 1 오른쪽)을 정한다
-    private float shiftX = Float.NaN, speedX;
+    // 화면 쪽이 냥이를 옮기면(우다다, 기울기) 옮긴 거리(px)와 빠르기(px/초)로 움직이는 쪽(-1 왼쪽, 1 오른쪽)을 정한다.
+    // 굴러가는 자세(두 손 번쩍)는 이 뷰 자신이 옮겨질 때(기울기)만 본다. 우다다는 바깥 틀을 옮긴다.
+    private float shiftX = Float.NaN, speedX, ownX = Float.NaN, ownSpeedX;
     private int facing = -1;
+    private int puzzleSide = 1; // ? 를 띄울 쪽 (갸우뚱을 시작할 때 정한다)
     private float density = 1f;
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final PathMeasure measure = new PathMeasure();
@@ -263,6 +265,7 @@ public class CatView extends View {
         puzzleUntil = time + PUZZLE_TIME;
         tiltTarget = random.nextBoolean() ? 17f : -17f;
         tiltUntil = puzzleUntil;
+        puzzleSide = tiltTarget > 0 ? 1 : -1;
         twitchStart = time;
         twitchLeft = tiltTarget > 0;
     }
@@ -297,6 +300,10 @@ public class CatView extends View {
     protected void onDraw(Canvas canvas) {
         long now = SystemClock.uptimeMillis();
         float dt = lastFrameMillis == 0 ? 0f : Math.min(0.05f, (now - lastFrameMillis) / 1000f);
+        if (now - lastFrameMillis > 100) { // 한동안 안 보였으면 옮겨진 거리를 새로 잰다(빠르기가 튀지 않게)
+            shiftX = Float.NaN;
+            ownX = Float.NaN;
+        }
         lastFrameMillis = now;
         update(dt);
 
@@ -315,11 +322,18 @@ public class CatView extends View {
         time += dt;
 
         // 화면 쪽이 냥이를 옮기면(우다다, 기울기) 그 빠르기와 쪽을 잰다
-        float shift = totalShiftX();
-        if (!Float.isNaN(shiftX) && dt > 0f) speedX = approach(speedX, (shift - shiftX) / dt, dt, 10f);
+        float shift = totalShiftX(), own = getTranslationX();
+        if (!Float.isNaN(shiftX) && dt > 0f) {
+            speedX = approach(speedX, (shift - shiftX) / dt, dt, 10f);
+            ownSpeedX = approach(ownSpeedX, (own - ownX) / dt, dt, 10f);
+        } else {
+            speedX = 0f;
+            ownSpeedX = 0f;
+        }
         shiftX = shift;
+        ownX = own;
         if (Math.abs(speedX) > 40f * density) facing = speedX > 0 ? 1 : -1;
-        boolean whee = !running && Math.abs(speedX) > 120f * density; // 기울여서 빨리 굴러가는 중
+        boolean whee = !running && Math.abs(ownSpeedX) > 120f * density; // 기울여서 빨리 굴러가는 중
 
         // 놀이 동작이 끝났는지 보고, 정도(0 ~ 1)를 부드럽게 바꾼다
         if (groomStart >= 0 && time - groomStart > GROOM_TIME) groomStart = -1f;
@@ -600,7 +614,8 @@ public class CatView extends View {
         }
         if (run > 0.01f) {
             c.translate(0, -Math.abs((float) Math.sin(time * 13)) * 3.5f * run);
-            if (facing > 0) c.scale(-1f, 1f, 50f, 0f); // 오른쪽으로 달리면 뒤집어 그려서 꼬리가 뒤로 가게 한다
+            // 오른쪽으로 달리면 뒤집어 그려서 꼬리가 뒤로 가게 한다. 멈추면 바로 앞을 본다(서서히 풀리다 홱 뒤집히지 않게).
+            if (running && facing > 0) c.scale(-1f, 1f, 50f, 0f);
             c.rotate(-8f * run, 50f, 92f);             // 앞(그림의 왼쪽)으로 기운다
             drawSpeedLines(c);
         }
@@ -632,7 +647,7 @@ public class CatView extends View {
     // 머리를 따라 움직이는 표시: 갸우뚱 ?, 깜짝 !, 듣는 동안 귀 옆 소리 물결
     private void drawHeadMarks(Canvas c) {
         float bob = 1.5f * (float) Math.sin(time * 6);
-        if (time < puzzleUntil) drawMark(c, "?", tiltTarget > 0 ? 75f : 25f, 17f + bob);
+        if (time < puzzleUntil) drawMark(c, "?", puzzleSide > 0 ? 75f : 25f, 17f + bob);
         if (startleStart >= 0 && time - startleStart < 0.9f) drawMark(c, "!", 76f, 16f);
         if (listen > 0.05f) {
             strokePaint.setStrokeWidth(1.3f);
