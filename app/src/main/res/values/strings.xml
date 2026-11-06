@@ -3,7 +3,11 @@
     <string name="cat_description">냥이</string>
     <string name="button_quiz">퀴즈 풀고 밥 주기</string>
     <string name="button_wrong_note">오답 노트</string>
-    <string name="button_exam_date">시험 날짜</string>
+    <string name="button_shop">상점</string>
+    <string name="room_fullness">배부름</string>
+    <string name="food_description">사료 봉지</string>
+    <string name="snack_description">간식</string>
+    <string name="yarn_description">실뭉치</string>
     <string name="shop_title">상점</string>
     <string name="settings_auto_feed">알아서 먹기</string>
     <string name="settings_auto_feed_info">배부름이 20 이하가 되면 사료를 하나 먹어요</string>
