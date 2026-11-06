@@ -5,6 +5,7 @@ import android.app.DatePickerDialog;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -34,7 +35,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     private GameState state;
     private TextView textExamDate;
-    private MaterialSwitch switchVoice, switchAlarm, switchAutoFeed;
+    private MaterialSwitch switchVoice, switchAlarm, switchAutoFeed, switchAutoBuy;
+    private View groupAutoBuy;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,11 +54,17 @@ public class SettingsActivity extends AppCompatActivity {
         switchVoice = findViewById(R.id.switchVoice);
         switchAlarm = findViewById(R.id.switchAlarm);
         switchAutoFeed = findViewById(R.id.switchAutoFeed);
+        switchAutoBuy = findViewById(R.id.switchAutoBuy);
+        groupAutoBuy = findViewById(R.id.groupAutoBuy);
 
         findViewById(R.id.buttonExam).setOnClickListener(v -> pickExamDate());
         switchVoice.setOnCheckedChangeListener((button, checked) -> state.setVoiceOn(checked));
         switchAlarm.setOnCheckedChangeListener((button, checked) -> state.setAlarmOn(checked));
-        switchAutoFeed.setOnCheckedChangeListener((button, checked) -> state.setAutoFeedOn(checked));
+        switchAutoFeed.setOnCheckedChangeListener((button, checked) -> {
+            state.setAutoFeedOn(checked);
+            showAutoBuy();
+        });
+        switchAutoBuy.setOnCheckedChangeListener((button, checked) -> state.setAutoBuyOn(checked));
         findViewById(R.id.buttonAlarmPreview).setOnClickListener(v -> previewAlarm());
         findViewById(R.id.buttonReset).setOnClickListener(v -> confirmReset());
         show();
@@ -92,6 +100,15 @@ public class SettingsActivity extends AppCompatActivity {
         switchVoice.setChecked(state.voiceOn);
         switchAlarm.setChecked(state.alarmOn);
         switchAutoFeed.setChecked(state.autoFeedOn);
+        switchAutoBuy.setChecked(state.autoBuyOn);
+        showAutoBuy();
+    }
+
+    // 코인으로 사 먹기는 알아서 먹기를 켰을 때만 고를 수 있다. 꺼져 있으면 흐리게 둔다.
+    private void showAutoBuy() {
+        boolean on = state.autoFeedOn;
+        switchAutoBuy.setEnabled(on);
+        groupAutoBuy.setAlpha(on ? 1f : 0.45f);
     }
 
     private void pickExamDate() {
