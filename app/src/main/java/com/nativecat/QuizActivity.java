@@ -1,7 +1,11 @@
 package com.nativecat;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -11,6 +15,7 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -18,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.nativecat.word.AnswerChecker;
 import com.nativecat.word.Question;
 import com.nativecat.word.QuizMaker;
+import com.nativecat.word.QuizScore;
 import com.nativecat.word.Word;
 
 import java.util.ArrayList;
@@ -31,7 +37,14 @@ import java.util.Random;
  */
 public class QuizActivity extends AppCompatActivity {
 
+    // 맞혔을 때 연출 시안 두 가지. true 면 "한 입 먹고 코인이 톡", false 면 "코인만 떠오름"(냥이는 기뻐서 폴짝).
+    // 사용자가 시안을 보고 고른다(설계.md "아직 정하지 않은 것").
+    private static final boolean BITE_ON_CORRECT = true;
+
+    private static final int REQUEST_NOTIFY = 2;
+
     private GameState state;
+    private final QuizScore score = new QuizScore(); // 이번 판의 연속 정답(우다다)과 번 코인 (B-7, B-8)
     private CatVoice voice;
     private final Random random = new Random();
     private List<Word> quizWords;
@@ -49,8 +62,9 @@ public class QuizActivity extends AppCompatActivity {
     private Button buttonCheck, buttonNext;
     private View groupDone;
     private StampView stampView;
-    private TextView textDone;
-    private Button buttonDone;
+    private TextView textDone, textCoinPop, textFeed;
+    private Button buttonDone, buttonFeed;
+    private CatView doneCat;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,6 +99,11 @@ public class QuizActivity extends AppCompatActivity {
         stampView = findViewById(R.id.stampView);
         textDone = findViewById(R.id.textDone);
         buttonDone = findViewById(R.id.buttonDone);
+        buttonFeed = findViewById(R.id.buttonFeed);
+        textCoinPop = findViewById(R.id.textCoinPop);
+        textFeed = findViewById(R.id.textFeed);
+        doneCat = findViewById(R.id.doneCat);
+        textCoinPop.setCompoundDrawablesRelativeWithIntrinsicBounds(ItemArt.icon(this, "coin", 16), null, null, null);
 
         int[] choiceIds = {R.id.choice0, R.id.choice1, R.id.choice2, R.id.choice3};
         for (int i = 0; i < choiceButtons.length; i++) {
@@ -102,6 +121,7 @@ public class QuizActivity extends AppCompatActivity {
             showQuestion();
         });
         buttonDone.setOnClickListener(v -> finish());
+        buttonFeed.setOnClickListener(v -> feedAfterQuiz());
         voice = new CatVoice(this, talking -> catView.setTalking(talking));
         // 뜻 고르기 문제에서는 영어 단어를 누르면 냥이가 다시 읽어 준다
         textPrompt.setOnClickListener(v -> {
@@ -118,20 +138,24 @@ public class QuizActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    // 틀린 단어를 먼저, 그다음 아직 안 외운 단어, 마지막으로 외운 단어 순서로 고른다.
+    // 틀린 단어 → 아직 안 외운 기본 단어 → 아직 안 외운 토익 단어 → 외운 단어 순서로 고른다.
     private List<Word> pickWords() {
         int count = Math.max(5, Math.min(state.dailyGoal(), 20));
         List<Word> picked = new ArrayList<>(state.wrongNote.all());
-        List<Word> fresh = new ArrayList<>();
+        List<Word> basic = new ArrayList<>();
+        List<Word> toeic = new ArrayList<>();
         List<Word> done = new ArrayList<>();
         for (Word word : state.words) {
             if (picked.contains(word)) continue;
             if (state.isLearned(word)) done.add(word);
-            else fresh.add(word);
+            else if (Word.TOEIC.equals(word.group)) toeic.add(word);
+            else basic.add(word);
         }
-        Collections.shuffle(fresh, random);
+        Collections.shuffle(basic, random);
+        Collections.shuffle(toeic, random);
         Collections.shuffle(done, random);
-        picked.addAll(fresh);
+        picked.addAll(basic);
+        picked.addAll(toeic);
         picked.addAll(done);
         List<Word> result = new ArrayList<>(picked.subList(0, Math.min(count, picked.size())));
         Collections.shuffle(result, random);
@@ -198,16 +222,24 @@ public class QuizActivity extends AppCompatActivity {
         buttonCheck.setEnabled(false);
         hideKeyboard();
 
+        // 코인은 QuizScore 가 센다(정답 2, 오답 1, 우다다 중 정답 4). 늘어난 만큼 가진 코인에 더한다.
+        int before = score.coins();
+        score.record(correct);
+        int earned = Math.max(0, score.coins() - before);
+        state.addCoins(earned);
+
         if (correct) {
             state.markCorrect(word);
             correctCount++;
-            catView.eat();
-            textResult.setText("정답이에요! 잘하셨어요.");
+            if (BITE_ON_CORRECT) catView.bite();
+            else catView.cheer();
+            textResult.setText(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘하셨어요.");
         } else {
             state.markWrong(word);
             catView.sulk();
             textResult.setText("아쉬워요! 다음엔 맞히실 수 있을 거예요.\n정답: " + rightAnswer);
         }
+        popCoins(earned);
         if (question == null) voice.speak(word.english); // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다
         buttonNext.setText(index + 1 < quizWords.size() ? "다음 문제" : "결과 보기");
         buttonNext.setVisibility(View.VISIBLE);
@@ -224,12 +256,70 @@ public class QuizActivity extends AppCompatActivity {
             return;
         }
         // 다 풀면 냥이 앞발이 젤리 도장을 꾹 찍어 주고, 그다음 결과를 보여 준다.
-        textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요");
+        textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요\n코인 +"
+                + score.coins() + "개");
         groupDone.setVisibility(View.VISIBLE);
         stampView.stamp(() -> {
             textDone.setVisibility(View.VISIBLE);
+            buttonFeed.setVisibility(View.VISIBLE);
             buttonDone.setVisibility(View.VISIBLE);
+            askNotifyPermission();
         });
+    }
+
+    // 퀴즈 끝 화면에서 바로 사료 하나를 준다. 도장 자리에 냥이가 나와서 먹는다.
+    private void feedAfterQuiz() {
+        int result = state.feed();
+        doneCat.setStage(state.shownStage());
+        doneCat.setMood(state.mood());
+        doneCat.setOutfit(state.wearHead, state.wearNeck);
+        if (doneCat.getVisibility() != View.VISIBLE) {
+            stampView.animate().alpha(0f).setDuration(300).start();
+            doneCat.setAlpha(0f);
+            doneCat.setVisibility(View.VISIBLE);
+            doneCat.animate().alpha(1f).setDuration(300).start();
+        }
+        if (result == GameState.ATE || result == GameState.BOUGHT_AND_ATE) {
+            doneCat.eat();
+            String bought = result == GameState.BOUGHT_AND_ATE
+                    ? "코인 " + ShopItem.find("food").price + "개로 사서 줬어요. " : "";
+            textFeed.setText(bought + "냠냠! 배부름 " + state.fullness());
+        } else if (result == GameState.FULL) {
+            doneCat.refuse();
+            textFeed.setText("배불러서 안 먹는대요");
+        } else {
+            textFeed.setText("사료도 코인도 모자라요");
+        }
+    }
+
+    // 받은 코인이 냥이 옆에서 톡 떠올랐다가 사라진다.
+    private void popCoins(int amount) {
+        if (amount <= 0) return;
+        float up = -28 * getResources().getDisplayMetrics().density;
+        textCoinPop.setText("+" + amount);
+        textCoinPop.animate().cancel();
+        textCoinPop.setVisibility(View.VISIBLE);
+        textCoinPop.setAlpha(1f);
+        textCoinPop.setTranslationY(0f);
+        textCoinPop.setScaleX(0.5f);
+        textCoinPop.setScaleY(0.5f);
+        textCoinPop.animate().translationY(up).scaleX(1f).scaleY(1f)
+                .setStartDelay(BITE_ON_CORRECT ? 500 : 0) // 한 입 먹는 시안이면 먹은 뒤에 톡
+                .setDuration(450).setInterpolator(new OvershootInterpolator(2.5f))
+                .withEndAction(() -> textCoinPop.animate().alpha(0f)
+                        .setStartDelay(600).setDuration(300).start())
+                .start();
+    }
+
+    // 알림 권한은 앱을 처음 켤 때가 아니라 첫 퀴즈를 끝낸 뒤 한 번만 묻는다(안드로이드 13부터).
+    private void askNotifyPermission() {
+        if (state.notifyAsked()) return;
+        state.setNotifyAsked();
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                   != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFY);
+        }
     }
 
     private void hideKeyboard() {

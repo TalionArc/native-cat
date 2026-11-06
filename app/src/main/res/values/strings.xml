@@ -9,6 +9,7 @@
     <string name="snack_description">간식</string>
     <string name="yarn_description">실뭉치</string>
     <string name="shop_title">상점</string>
+    <string name="button_feed">사료 주기</string>
     <string name="settings_auto_feed">알아서 먹기</string>
     <string name="settings_auto_feed_info">배부름이 20 이하가 되면 사료를 하나 먹어요</string>
     <string name="spelling_hint">영어로 쓰세요</string>
