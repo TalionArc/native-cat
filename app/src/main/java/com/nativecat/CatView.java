@@ -74,7 +74,15 @@ public class CatView extends View {
     private final float[] pawX = {29f, 71f}, pawY = {73f, 73f}, pawRot = new float[2];
     private final boolean[] pawPalm = new boolean[2];   // 발바닥(젤리)이 보이는지
     private final boolean[] pawKibble = new boolean[2]; // 사료 한 알을 들고 있는지
-    private float waveUntil = -1f, startleUntil = -1f, eatStart = -1f, sulkUntil = -1f;
+    private float waveUntil = -1f, startleUntil = -1f, eatStart = -1f, sulkUntil = -1f, cheerUntil = -1f;
+    private float eatLength = EAT_TIME; // 이번에 먹는 시간 (eat 은 두 입, bite 는 한 입)
+
+    // 사료를 끌고 오는 손가락을 쳐다본다
+    private boolean watching;
+    private float watchOpen; // 사료가 입에 가까울수록 입을 크게 벌린다 (0 ~ 1)
+
+    // 입은 꾸미기 (ItemArt 그림 이름, 없으면 "")
+    private String wearHead = "", wearNeck = "";
 
     public CatView(Context context) {
         super(context);
@@ -125,7 +133,73 @@ public class CatView extends View {
     /** 사료 그릇에서 한 알씩 집어 두 번 먹는다(약 2.8초). */
     public void eat() {
         eatStart = time;
+        eatLength = EAT_TIME;
         sulkUntil = -1f;
+    }
+
+    /** 한 입만 먹는다(약 1.4초). 퀴즈에서 맞혔을 때 쓴다. */
+    public void bite() {
+        eatStart = time;
+        eatLength = BITE_TIME;
+        sulkUntil = -1f;
+    }
+
+    /** 기뻐서 폴짝 뛰며 손을 흔든다(약 1초). */
+    public void cheer() {
+        cheerUntil = time + 1f;
+        waveUntil = time + 0.9f;
+        squashSpeed = -6f; // 위로 쭉 늘어났다가 튕긴다
+        mouth = 1f;
+        sulkUntil = -1f;
+    }
+
+    /** 배불러서 고개를 홱 돌린다(약 1초). */
+    public void refuse() {
+        boolean left = random.nextBoolean();
+        tiltTarget = left ? -16f : 16f;
+        tiltUntil = time + 1f;
+        lookTargetX = left ? -1f : 1f;
+        lookTargetY = -0.3f;
+        nextGlance = time + 1.2f;
+    }
+
+    /** 머리 꾸미기와 목 꾸미기를 입힌다. 없으면 "" 나 null. 그림은 ItemArt 가 그린다. */
+    public void setOutfit(String head, String neck) {
+        wearHead = head == null ? "" : head;
+        wearNeck = neck == null ? "" : neck;
+        invalidate();
+    }
+
+    /** 사료를 끌고 오는 손가락(이 뷰 좌표)을 쳐다보고, 입 가까이 오면 입을 벌린다. */
+    public void watch(float viewX, float viewY) {
+        float x = toCatX(viewX), y = toCatY(viewY);
+        watching = true;
+        lookAt(x, y);
+        float distance = (float) Math.hypot(x - 50f, y - 52f);
+        watchOpen = Math.max(0f, Math.min(1f, 1f - (distance - 8f) / 40f));
+    }
+
+    public void stopWatching() {
+        watching = false;
+        watchOpen = 0f;
+        lookTargetX = 0f;
+        lookTargetY = 0f;
+    }
+
+    /** (이 뷰 좌표) 자리가 냥이 머리 위인지. 사료를 입에 넣었는지 볼 때 쓴다. */
+    public boolean isOnHead(float viewX, float viewY) {
+        return onHead(toCatX(viewX), toCatY(viewY));
+    }
+
+    // 화면 좌표를 냥이 좌표(0~100)로 바꾼다
+    private float toCatX(float viewX) {
+        float size = Math.min(getWidth(), getHeight());
+        return (viewX - (getWidth() - size) / 2f) * 100f / size;
+    }
+
+    private float toCatY(float viewY) {
+        float size = Math.min(getWidth(), getHeight());
+        return (viewY - (getHeight() - size) / 2f) * 100f / size;
     }
 
     /** 틀렸을 때 고개를 떨구고 두 손을 모아 콕콕 맞댄다(약 2.6초). 쓰다듬으면 금방 풀린다. */
@@ -176,7 +250,7 @@ public class CatView extends View {
         }
 
         // 아무도 안 만지면 가끔 딴 데를 본다
-        if (!touching && time >= nextGlance) {
+        if (!touching && !watching && time >= nextGlance) {
             boolean center = random.nextInt(3) == 0;
             lookTargetX = center ? 0f : random.nextFloat() * 2f - 1f;
             lookTargetY = center ? 0f : (random.nextFloat() * 2f - 1f) * 0.6f;
@@ -193,7 +267,7 @@ public class CatView extends View {
         if (time > tiltUntil) tiltTarget = 0f;
         lookX = approach(lookX, lookTargetX, dt, 10f);
         lookY = approach(lookY, lookTargetY, dt, 10f);
-        happy = approach(happy, happyTarget, dt, 6f);
+        happy = approach(happy, Math.max(happyTarget, time < cheerUntil ? 1f : 0f), dt, 6f);
         sulk = approach(sulk, sulking ? 1f : 0f, dt, 5f);
         // 좋아하면 고개를 살짝 기울이고, 시무룩하면 반대쪽으로 떨군다
         tilt = approach(tilt, tiltTarget + happy * 8f - sulk * 7f, dt, 6f);
@@ -203,12 +277,13 @@ public class CatView extends View {
             float syllable = Math.abs((float) Math.sin(time * 21)) * (0.7f + 0.3f * (float) Math.sin(time * 7.3));
             mouth = Math.max(mouth, 0.2f + 0.8f * syllable);
         }
+        if (watching) mouth = Math.max(mouth, watchOpen);
 
         // 찌그러짐은 용수철처럼 몇 번 출렁이다 돌아온다
         squashSpeed += (-170f * squash - 9f * squashSpeed) * dt;
         squash += squashSpeed * dt;
 
-        if (eatStart >= 0 && time - eatStart > EAT_TIME) eatStart = -1f;
+        if (eatStart >= 0 && time - eatStart > eatLength) eatStart = -1f;
         updatePaws(dt);
     }
 
@@ -302,8 +377,19 @@ public class CatView extends View {
         line(c, 56, 23, 55, 29, STRIPE, 2f);
         drawFace(c);
         if (stage == 1 || stage == 2) drawGlasses(c);
-        if (stage == 3) drawCap(c);
+        if (stage == 3 && wearHead.isEmpty()) drawCap(c); // 머리 꾸미기를 입으면 학사모 대신 그걸 쓴다
+        drawHeadOutfit(c);
         c.restore();
+
+        // 목 꾸미기: 턱 바로 아래. 머리를 따라 오르내리고 조금 같이 기운다.
+        if (!wearNeck.isEmpty()) {
+            c.save();
+            c.translate(0, headDy + sulk * 1.5f);
+            c.rotate(tilt * 0.4f, 50f, 62f);
+            if (wearNeck.equals("bell")) ItemArt.draw(c, "bell", 50, 66, 30, 1.3f);
+            else ItemArt.draw(c, wearNeck, 50, 65, 17, 1.2f);
+            c.restore();
+        }
 
         if (eatStart >= 0) drawBowl(c);
         drawPaw(c, 0);
@@ -336,7 +422,7 @@ public class CatView extends View {
     // 사료 그릇 (catSVG 의 bowl). 먹기 시작할 때 아래에서 커지며 나타나고 끝날 때 사라진다.
     private void drawBowl(Canvas c) {
         float e = time - eatStart;
-        float grow = Math.min(1f, Math.min(e, EAT_TIME - e) / 0.2f);
+        float grow = Math.min(1f, Math.min(e, eatLength - e) / 0.2f);
         c.save();
         c.scale(grow, grow, 50f, 97f);
         float[][] kibbles = {{40, 84.5f}, {45.5f, 83.5f}, {51, 84.5f}, {56.5f, 83.5f}, {61, 85}};
@@ -475,6 +561,24 @@ public class CatView extends View {
         if (blinkStart < 0) return 1f;
         float k = (time - blinkStart) / 0.16f;
         return 0.1f + 0.9f * Math.abs(1f - 2f * k);
+    }
+
+    // 머리 꾸미기. 머리와 같이 기울고 오르내린다(머리를 그리는 변환 안에서 부른다).
+    private void drawHeadOutfit(Canvas c) {
+        switch (wearHead) {
+            case "ribbon":
+                c.save();
+                c.rotate(18f, 64f, 25f);
+                ItemArt.draw(c, "ribbon", 64, 25, 20, 1.3f);
+                c.restore();
+                break;
+            case "strawhat":
+                ItemArt.draw(c, "strawhat", 50, 18, 48, 1.4f);
+                break;
+            case "beanie":
+                ItemArt.draw(c, "beanie", 50, 21, 42, 1.4f);
+                break;
+        }
     }
 
     private void drawGlasses(Canvas c) {
