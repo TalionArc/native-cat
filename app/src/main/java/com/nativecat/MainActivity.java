@@ -63,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
     private AlertDialog hintDialog; // 떠 있는 자동 먹기 안내
     private RoomTilt tilt;          // 기울기와 흔들기(③)
     private boolean yarnPlaying;
+    private final Runnable snackRoll = () -> catView.rollOver(); // 간식을 한 입 먹은 뒤 뒹굴기
 
     // 발음 반응(②): 냥이가 단어를 읽으면 따라 말한다. 냥이 목소리가 끝나면 듣기 시작한다.
     private SpeechRecognizer recognizer;
@@ -121,8 +122,13 @@ public class MainActivity extends AppCompatActivity {
 
         voice = new CatVoice(this, talking -> {
             catView.setTalking(talking);
-            // 따라 말하기: 냥이가 단어를 다 읽고 나면 듣기 시작한다(읽는 소리를 듣지 않게)
-            if (talking && waitingToListen) promptStarted = true;
+            // 따라 말하기: 냥이가 단어를 다 읽고 나면 듣기 시작한다(읽는 소리를 듣지 않게).
+            // 읽기 시작하면 2.5초 대비를 지우고, 끝났다는 알림이 안 올 때만 쓰는 넉넉한 대비로 바꾼다.
+            if (talking && waitingToListen && !promptStarted) {
+                promptStarted = true;
+                catView.removeCallbacks(listenAnyway);
+                catView.postDelayed(listenAnyway, 8000);
+            }
             if (!talking && waitingToListen && promptStarted) startListening();
         });
         catView.setListener(new CatView.Listener() {
@@ -171,13 +177,13 @@ public class MainActivity extends AppCompatActivity {
         tilt = new RoomTilt(this, catView, new RoomTilt.Listener() {
             @Override
             public void onRollStart() {
-                saySoon("데굴데굴~ 어지럽다냥!");
+                if (!waitingToListen && !listening) saySoon("데굴데굴~ 어지럽다냥!"); // 따라 말하는 중이면 그 말풍선을 둔다
             }
 
             @Override
             public void onShake() {
                 catView.startle();
-                saySoon("깜짝이야! 흔들지 말라냥!");
+                if (!waitingToListen && !listening) saySoon("깜짝이야! 흔들지 말라냥!");
             }
         });
 
@@ -227,6 +233,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         tilt.stop();
         stopSaying(); // 다른 화면으로 가면 듣기를 그만둔다
+        catView.removeCallbacks(snackRoll);
         super.onPause();
     }
 
@@ -313,12 +320,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void giveItem(String id) {
+        catView.removeCallbacks(snackRoll); // 앞서 준 간식의 뒹굴기가 이번 동작을 끊지 않게
         boolean snack = id.equals("snack");
         int result = snack ? state.giveSnack() : state.feed();
         refresh(); // 대사를 바꾸기 전에 다시 그린다(refresh 가 기분 대사로 되돌려 놓기 때문)
         if (result == GameState.ATE && snack) {
             catView.bite();
-            catView.postDelayed(catView::rollOver, 1400); // 한 입 먹고 기뻐서 데굴 뒹군다
+            catView.postDelayed(snackRoll, 1400); // 한 입 먹고 기뻐서 데굴 뒹군다
             saySoon("간식이다냥! 최고다냥!");
         } else if (result == GameState.ATE) {
             catView.eat();
@@ -399,8 +407,10 @@ public class MainActivity extends AppCompatActivity {
         textSpeech.setText("따라 말해 달라냥! " + sayWord.english + " (" + sayWord.meaning + ")");
         waitingToListen = true;
         promptStarted = false;
-        voice.speak(sayWord.english);
+        // 대비 타이머를 먼저 건다. 발음 파일은 speak 안에서 바로 "읽기 시작"을 알리고 이 타이머를 넉넉한 것으로 바꾼다.
+        catView.removeCallbacks(listenAnyway);
         catView.postDelayed(listenAnyway, 2500);
+        voice.speak(sayWord.english);
     }
 
     @Override
