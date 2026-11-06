@@ -23,7 +23,7 @@ import com.nativecat.growth.HungerNotifier;
 import java.time.LocalDate;
 
 /**
- * 설정: 시험 날짜, 냥이 목소리, 배고픔 알림, 처음부터 다시. 담당: 팀원 A
+ * 설정: 시험 날짜, 냥이 목소리, 배고픔 알림, 알아서 먹기, 처음부터 다시. 담당: 팀원 A
  * 고른 값은 GameState 에 저장한다. 배고픔 알림은 켜고 끄는 값만 저장하고,
  * 알림을 보낼지 정하는 일(C-13)과 띄우는 일(C-14)은 C 카드에서 한다.
  * "알림 미리 보기"는 C-14가 만든 알림을 바로 띄워 본다.
@@ -34,7 +34,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private GameState state;
     private TextView textExamDate;
-    private MaterialSwitch switchVoice, switchAlarm;
+    private MaterialSwitch switchVoice, switchAlarm, switchAutoFeed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,10 +51,12 @@ public class SettingsActivity extends AppCompatActivity {
         textExamDate = findViewById(R.id.textExamDate);
         switchVoice = findViewById(R.id.switchVoice);
         switchAlarm = findViewById(R.id.switchAlarm);
+        switchAutoFeed = findViewById(R.id.switchAutoFeed);
 
         findViewById(R.id.buttonExam).setOnClickListener(v -> pickExamDate());
         switchVoice.setOnCheckedChangeListener((button, checked) -> state.setVoiceOn(checked));
         switchAlarm.setOnCheckedChangeListener((button, checked) -> state.setAlarmOn(checked));
+        switchAutoFeed.setOnCheckedChangeListener((button, checked) -> state.setAutoFeedOn(checked));
         findViewById(R.id.buttonAlarmPreview).setOnClickListener(v -> previewAlarm());
         findViewById(R.id.buttonReset).setOnClickListener(v -> confirmReset());
         show();
@@ -89,6 +91,7 @@ public class SettingsActivity extends AppCompatActivity {
         textExamDate.setText(state.examDate + " (" + dday + ")");
         switchVoice.setChecked(state.voiceOn);
         switchAlarm.setChecked(state.alarmOn);
+        switchAutoFeed.setChecked(state.autoFeedOn);
     }
 
     private void pickExamDate() {
@@ -102,7 +105,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void confirmReset() {
         new AlertDialog.Builder(this)
                 .setTitle("처음부터 다시")
-                .setMessage("외운 단어, 오답 노트, 도감이 모두 지워져요.")
+                .setMessage("외운 단어, 오답 노트, 도감, 코인과 물건이 모두 지워져요.")
                 .setPositiveButton("지우기", (dialog, which) -> {
                     state.reset();
                     state = GameState.get(this);
