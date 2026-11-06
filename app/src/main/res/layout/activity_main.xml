@@ -14,7 +14,7 @@
         android:paddingHorizontal="24dp"
         android:paddingBottom="24dp">
 
-        <!-- 위쪽 막대: 가운데 D-day, 오른쪽 메뉴(냥이 도감, 설정) -->
+        <!-- 위쪽 막대: 가운데 D-day(누르면 시험 날짜 고르기), 오른쪽 메뉴(냥이 도감, 단어장, 설정) -->
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
@@ -33,20 +33,145 @@
                 android:textStyle="bold" />
         </androidx.appcompat.widget.Toolbar>
 
+        <!-- 작은 화면에서도 아래 버튼이 밀려나지 않게 가운데 내용만 스크롤한다 -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+        <!-- 배부름 막대와 가진 코인 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/room_fullness"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/progressFullness"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progressBackgroundTint="@color/peach_light"
+                android:progressTint="@color/peach" />
+
+            <TextView
+                android:id="@+id/textFullness"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="28dp"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/textCoins"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_badge"
+                android:drawablePadding="4dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/textSpeech"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_bubble"
             android:padding="14dp"
             android:textSize="16sp" />
 
-        <com.nativecat.CatView
-            android:id="@+id/catView"
-            android:layout_width="260dp"
-            android:layout_height="260dp"
-            android:contentDescription="@string/cat_description" />
+        <!-- 냥이와 방 물건: 왼쪽 아래 사료 봉지(끌어서 입에 넣는다)와 간식, 오른쪽 아래 실뭉치 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="250dp">
+
+            <com.nativecat.CatView
+                android:id="@+id/catView"
+                android:layout_width="250dp"
+                android:layout_height="250dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cat_description" />
+
+            <FrameLayout
+                android:id="@+id/groupSnack"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_gravity="bottom|start"
+                android:layout_marginBottom="72dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/imageSnack"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/snack_description"
+                    android:padding="6dp" />
+
+                <TextView
+                    android:id="@+id/textSnackCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/bg_badge"
+                    android:paddingHorizontal="5dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/groupFood"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="bottom|start">
+
+                <ImageView
+                    android:id="@+id/imageFood"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/food_description"
+                    android:padding="4dp" />
+
+                <TextView
+                    android:id="@+id/textFoodCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/bg_badge"
+                    android:paddingHorizontal="5dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <ImageView
+                android:id="@+id/imageYarn"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_gravity="bottom|end"
+                android:contentDescription="@string/yarn_description"
+                android:padding="4dp"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->
         <TextView
@@ -73,15 +198,14 @@
             android:layout_marginTop="4dp"
             android:textSize="14sp" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+        </LinearLayout>
+        </ScrollView>
 
         <Button
             android:id="@+id/buttonQuiz"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="@string/button_quiz"
             android:textSize="18sp" />
 
@@ -92,22 +216,22 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/buttonWrongNote"
+                android:id="@+id/buttonShop"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:text="@string/button_wrong_note" />
+                android:text="@string/button_shop" />
 
             <Button
-                android:id="@+id/buttonExamDate"
+                android:id="@+id/buttonWrongNote"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:text="@string/button_exam_date" />
+                android:text="@string/button_wrong_note" />
         </LinearLayout>
     </LinearLayout>
 
