@@ -35,6 +35,7 @@
 
         <!-- 작은 화면에서도 아래 버튼이 밀려나지 않게 가운데 내용만 스크롤한다 -->
         <ScrollView
+            android:defaultFocusHighlightEnabled="false"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
