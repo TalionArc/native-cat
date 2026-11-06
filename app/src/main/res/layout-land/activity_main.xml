@@ -44,6 +44,15 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1">
 
+                <!-- 캣타워(상점에서 사면 놓인다). 냥이보다 먼저 그려서 냥이가 앞에 온다 -->
+                <com.nativecat.CatTowerView
+                    android:id="@+id/towerView"
+                    android:layout_width="64dp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end"
+                    android:contentDescription="@string/tower_description"
+                    android:visibility="gone" />
+
                 <com.nativecat.CatView
                     android:id="@+id/catView"
                     android:layout_width="210dp"
@@ -115,7 +124,7 @@
                     android:id="@+id/buttonSay"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:layout_gravity="top|end"
+                    android:layout_gravity="top|start"
                     android:background="@drawable/bg_badge"
                     android:contentDescription="@string/say_description"
                     android:padding="10dp"

@@ -3,6 +3,7 @@ package com.nativecat;
 import android.Manifest;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.DatePickerDialog;
 import android.content.ClipData;
 import android.content.Intent;
@@ -21,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -64,6 +66,15 @@ public class MainActivity extends AppCompatActivity {
     private RoomTilt tilt;          // 기울기와 흔들기(③)
     private boolean yarnPlaying;
     private final Runnable snackRoll = () -> catView.rollOver(); // 간식을 한 입 먹은 뒤 뒹굴기
+
+    // 캣타워: 누르거나 방에 한동안 가만히 두면 냥이가 꼭대기로 올라가 앉았다가 내려온다
+    private static final long TOWER_IDLE_MILLIS = 30000, TOWER_STAY_MILLIS = 6000;
+    private CatTowerView towerView;
+    private boolean onTower;
+    private ValueAnimator climb;
+    private int lastFloors = -1; // 방에서 마지막으로 본 캣타워 층 수(층이 늘면 알려 준다)
+    private final Runnable idleClimb = this::climbTower;
+    private final Runnable climbDown = () -> comeDown(false);
 
     // 발음 반응(②): 냥이가 단어를 읽으면 따라 말한다. 냥이 목소리가 끝나면 듣기 시작한다.
     private SpeechRecognizer recognizer;
@@ -113,6 +124,7 @@ public class MainActivity extends AppCompatActivity {
         groupFood = findViewById(R.id.groupFood);
         groupSnack = findViewById(R.id.groupSnack);
         imageYarn = findViewById(R.id.imageYarn);
+        towerView = findViewById(R.id.towerView);
         groupEvolve = findViewById(R.id.groupEvolve);
         evolveView = findViewById(R.id.evolveView);
         evolveCat = findViewById(R.id.evolveCat);
@@ -134,6 +146,7 @@ public class MainActivity extends AppCompatActivity {
         catView.setListener(new CatView.Listener() {
             @Override
             public void onPet() {
+                scheduleIdleClimb(); // 같이 노는 동안은 저절로 캣타워에 올라가지 않는다
                 if (waitingToListen || listening) return; // 따라 말하는 중에는 말하지 않는다
                 // 외운 단어가 있으면 그중 하나를 원어민 발음으로 말해 준다 (쓰다듬기가 곧 복습)
                 List<Word> learned = state.learnedWords();
@@ -148,6 +161,11 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onPoke() {
+                scheduleIdleClimb();
+                if (onTower) { // 캣타워 위에서 톡 누르면 내려온다(탑은 냥이에 가려서 누르기 어렵다)
+                    comeDown(false);
+                    return;
+                }
                 if (!waitingToListen && !listening) saySoon("냥!");
             }
         });
@@ -172,6 +190,7 @@ public class MainActivity extends AppCompatActivity {
         catView.setOnDragListener(this::onCatDrag);
         imageYarn.setOnClickListener(v -> playYarn());
         findViewById(R.id.buttonSay).setOnClickListener(v -> startSaying());
+        towerView.setOnClickListener(v -> climbTower());
 
         // 폰을 기울이면 냥이가 굴러가고, 흔들면 놀란다(③)
         tilt = new RoomTilt(this, catView, new RoomTilt.Listener() {
@@ -234,6 +253,8 @@ public class MainActivity extends AppCompatActivity {
         tilt.stop();
         stopSaying(); // 다른 화면으로 가면 듣기를 그만둔다
         catView.removeCallbacks(snackRoll);
+        catView.removeCallbacks(idleClimb);
+        comeDown(true); // 캣타워 위에 있었으면 바로 내려 둔다(돌아오면 바닥에서 시작)
         super.onPause();
     }
 
@@ -249,6 +270,10 @@ public class MainActivity extends AppCompatActivity {
         int autoFed = state.autoFeedIfNeeded(); // 자동 먹기가 켜져 있으면 알아서 하나 먹는다
         refresh(); // 퀴즈를 풀고 돌아오면 다시 그린다.
         tilt.start();
+        int floors = state.towerFloors();
+        if (lastFloors >= 1 && floors > lastFloors) saySoon("캣타워가 " + floors + "층이 됐다냥!");
+        lastFloors = floors;
+        scheduleIdleClimb();
 
         // 퀴즈를 풀고 왔으면 기뻐하고, 단계가 올랐으면 그 뒤에 진화한다.
         int correct = state.todayCorrect();
@@ -311,7 +336,7 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             case DragEvent.ACTION_DRAG_ENDED:
                 catView.stopWatching();
-                tilt.setPaused(false);
+                if (!onTower) tilt.setPaused(false); // 캣타워 위에서는 기울여도 안 굴러간다
                 if (!e.getResult()) saySoon("냥이 입까지 끌어다 달라냥!");
                 return true;
             default:
@@ -383,6 +408,96 @@ public class MainActivity extends AppCompatActivity {
             imageYarn.animate().alpha(1f).setDuration(250).start();
             yarnPlaying = false;
         }, CatView.YARN_MILLIS);
+    }
+
+    // ---------------- 캣타워 ----------------
+
+    // 방에 한동안 가만히 두면 냥이가 저절로 캣타워에 올라간다
+    private void scheduleIdleClimb() {
+        catView.removeCallbacks(idleClimb);
+        if (state.towerFloors() > 0) catView.postDelayed(idleClimb, TOWER_IDLE_MILLIS);
+    }
+
+    // 냥이가 캣타워 꼭대기로 폴짝 올라가 작게 앉는다. 올라가 있을 때 다시 누르면 내려온다.
+    private void climbTower() {
+        if (onTower) {
+            comeDown(false);
+            return;
+        }
+        if (evolving || waitingToListen || listening || yarnPlaying || climb != null
+                || towerView.getVisibility() != View.VISIBLE || towerView.getHeight() == 0) {
+            scheduleIdleClimb();
+            return;
+        }
+        onTower = true;
+        catView.removeCallbacks(idleClimb);
+        tilt.setPaused(true);
+        catView.setRotation(0f);
+        // 발(뷰 아래 가운데)을 축으로 줄여서 꼭대기 방석 위에 발을 올린다
+        float w = catView.getWidth(), h = catView.getHeight();
+        catView.setPivotX(w / 2f);
+        catView.setPivotY(h * 0.94f);
+        float fromX = catView.getTranslationX(), fromY = catView.getTranslationY();
+        float toX = towerView.getLeft() + towerView.getWidth() / 2f - (catView.getLeft() + w / 2f);
+        float toY = towerView.getTop() + towerView.topY() - (catView.getTop() + h * 0.94f);
+        float toScale = Math.min(0.5f, towerView.getWidth() * 1.3f / w);
+        float hop = 40 * getResources().getDisplayMetrics().density;
+        catView.setRunning(true);
+        climb = ValueAnimator.ofFloat(0f, 1f);
+        climb.setDuration(900);
+        climb.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            catView.setTranslationX(fromX + (toX - fromX) * t);
+            catView.setTranslationY(fromY + (toY - fromY) * t - hop * (float) Math.sin(Math.PI * t));
+            float sc = 1f + (toScale - 1f) * t;
+            catView.setScaleX(sc);
+            catView.setScaleY(sc);
+        });
+        climb.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                climb = null;
+                catView.setRunning(false);
+                if (!onTower) return;
+                saySoon("높은 데가 좋다냥!");
+                catView.postDelayed(climbDown, TOWER_STAY_MILLIS);
+            }
+        });
+        climb.start();
+    }
+
+    // 캣타워에서 바닥(제자리)으로 내려온다. now 면 움직임 없이 바로 내려 둔다(방을 나갈 때).
+    private void comeDown(boolean now) {
+        if (!onTower) return;
+        onTower = false;
+        catView.removeCallbacks(climbDown);
+        if (climb != null) {
+            climb.cancel();
+            climb = null;
+        }
+        if (now) {
+            resetCatPose();
+            return;
+        }
+        catView.setRunning(true);
+        catView.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(700)
+                .withEndAction(() -> {
+                    catView.setRunning(false);
+                    resetCatPose();
+                    scheduleIdleClimb();
+                }).start();
+    }
+
+    private void resetCatPose() {
+        catView.animate().cancel();
+        catView.setRunning(false);
+        catView.setTranslationX(0f);
+        catView.setTranslationY(0f);
+        catView.setScaleX(1f);
+        catView.setScaleY(1f);
+        catView.setPivotX(catView.getWidth() / 2f);
+        catView.setPivotY(catView.getHeight() / 2f);
+        tilt.setPaused(false);
     }
 
     // ---------------- 발음 반응(②) ----------------
@@ -528,6 +643,16 @@ public class MainActivity extends AppCompatActivity {
         groupSnack.setVisibility(snacks > 0 ? View.VISIBLE : View.GONE);
         textSnackCount.setText(String.valueOf(snacks));
         imageYarn.setVisibility(state.count("yarn") > 0 ? View.VISIBLE : View.GONE);
+        int floors = state.towerFloors();
+        towerView.setVisibility(floors > 0 ? View.VISIBLE : View.GONE);
+        if (floors > 0) towerView.setFloors(floors);
+        // 캣타워가 있으면 실뭉치는 그 왼쪽에 둔다
+        FrameLayout.LayoutParams yarnParams = (FrameLayout.LayoutParams) imageYarn.getLayoutParams();
+        int yarnEnd = floors > 0 ? towerView.getLayoutParams().width : 0;
+        if (yarnParams.getMarginEnd() != yarnEnd) {
+            yarnParams.setMarginEnd(yarnEnd);
+            imageYarn.setLayoutParams(yarnParams);
+        }
         textStage.setText(GrowthRules.STAGE_NAMES[stage]);
 
         int learned = state.learnedCount();
