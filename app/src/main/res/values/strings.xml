@@ -13,6 +13,8 @@
     <string name="button_feed">사료 주기</string>
     <string name="settings_auto_feed">알아서 먹기</string>
     <string name="settings_auto_feed_info">배부름이 20 이하가 되면 사료를 하나 먹어요</string>
+    <string name="settings_auto_buy">사료가 없으면 코인으로 사 먹기</string>
+    <string name="settings_auto_buy_info">앱을 꺼 둔 동안에도 코인 10개로 사서 먹어요</string>
     <string name="spelling_hint">영어로 쓰세요</string>
     <string name="button_check">확인</string>
     <string name="quiz_done">오늘의 퀴즈 끝!</string>
