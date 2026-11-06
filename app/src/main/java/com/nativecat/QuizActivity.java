@@ -281,6 +281,9 @@ public class QuizActivity extends AppCompatActivity {
         }
         if (result == GameState.ATE || result == GameState.BOUGHT_AND_ATE) {
             doneCat.eat();
+            // 먹는 동안(약 2.8초)은 버튼을 잠가서 빨리 두 번 눌러 사료가 두 번 나가지 않게 한다
+            buttonFeed.setEnabled(false);
+            buttonFeed.postDelayed(() -> buttonFeed.setEnabled(true), 2800);
             String bought = result == GameState.BOUGHT_AND_ATE
                     ? "코인 " + ShopItem.find("food").price + "개로 사서 줬어요. " : "";
             textFeed.setText(bought + "냠냠! 배부름 " + state.fullness());
