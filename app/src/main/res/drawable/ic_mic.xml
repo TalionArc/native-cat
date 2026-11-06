@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 따라 말하기(발음 반응) 버튼의 마이크. 담당: 팀원 A -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 마이크 몸통 -->
+    <path
+        android:fillColor="#F7A8A0"
+        android:strokeColor="#4A3B32"
+        android:strokeWidth="1.4"
+        android:pathData="M12,3.2a3,3 0,0 1,3 3v5.6a3,3 0,0 1,-6 0V6.2a3,3 0,0 1,3 -3z" />
+    <!-- 받침과 다리 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#4A3B32"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4"
+        android:pathData="M6.6,11.4a5.4,5.4 0,0 0,10.8 0M12,16.8v3.4M9,20.4h6" />
+</vector>
