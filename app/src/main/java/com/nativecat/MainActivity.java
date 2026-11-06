@@ -287,7 +287,8 @@ public class MainActivity extends AppCompatActivity {
     // 최근 자주 배고팠으면 자동 먹기를 알려 주고 바로 켤 수 있게 한다 (C-15)
     private void suggestAutoFeed() {
         hintPosted = false;
-        if (isFinishing() || evolving || hintShowing() || !state.shouldSuggestAutoFeed()) return;
+        // 기다리는 1.5초 사이에 화면을 돌리면 이 방은 없어지고 새 방이 다시 건다. 없어진 방에는 창을 띄우지 않는다.
+        if (isFinishing() || isDestroyed() || evolving || hintShowing() || !state.shouldSuggestAutoFeed()) return;
         hintDialog = new AlertDialog.Builder(this)
                 .setTitle("알아서 먹기")
                 .setMessage("요즘 냥이가 자주 배고팠어요. 배부름이 " + GameState.AUTO_FEED_AT
