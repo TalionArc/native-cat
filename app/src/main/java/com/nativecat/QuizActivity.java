@@ -61,7 +61,7 @@ public class QuizActivity extends AppCompatActivity {
 
     private ScrollView scrollQuiz;
     private TextView textProgress, textPrompt, textHint, textResult;
-    private CatView catView;
+    private CatActor catView;   // 3D 냥이나 지금 냥이
     private View groupChoices, groupSpelling;
     private final Button[] choiceButtons = new Button[4];
     private EditText editSpelling;
@@ -70,7 +70,8 @@ public class QuizActivity extends AppCompatActivity {
     private StampView stampView;
     private TextView textDone, textCoinPop, textFeed;
     private Button buttonDone, buttonFeed;
-    private CatView doneCat;
+    private CatActor doneCat;
+    private View doneCatView;   // 같은 냥이를 뷰로 다룰 때(보이기, 흐려지기)
     private View groupQuizCat;     // 냥이와 코인 틀. 우다다 중에는 좌우로 뛰어다닌다(④).
     private ValueAnimator udadaRun;
 
@@ -97,7 +98,7 @@ public class QuizActivity extends AppCompatActivity {
         textPrompt = findViewById(R.id.textPrompt);
         textHint = findViewById(R.id.textHint);
         textResult = findViewById(R.id.textResult);
-        catView = findViewById(R.id.catView);
+        catView = Cat3DView.swapIn(findViewById(R.id.catView), state.cat3dOn, this::recreate);
         groupChoices = findViewById(R.id.groupChoices);
         groupSpelling = findViewById(R.id.groupSpelling);
         editSpelling = findViewById(R.id.editSpelling);
@@ -110,7 +111,8 @@ public class QuizActivity extends AppCompatActivity {
         buttonFeed = findViewById(R.id.buttonFeed);
         textCoinPop = findViewById(R.id.textCoinPop);
         textFeed = findViewById(R.id.textFeed);
-        doneCat = findViewById(R.id.doneCat);
+        doneCat = Cat3DView.swapIn(findViewById(R.id.doneCat), state.cat3dOn, this::recreate);
+        doneCatView = (View) doneCat;
         groupQuizCat = findViewById(R.id.groupQuizCat);
         textCoinPop.setCompoundDrawablesRelativeWithIntrinsicBounds(ItemArt.icon(this, "coin", 16), null, null, null);
 
@@ -358,11 +360,11 @@ public class QuizActivity extends AppCompatActivity {
         doneCat.setStage(state.shownStage());
         doneCat.setMood(state.mood());
         doneCat.setOutfit(state.wearHead, state.wearNeck);
-        if (doneCat.getVisibility() != View.VISIBLE) {
+        if (doneCatView.getVisibility() != View.VISIBLE) {
             stampView.animate().alpha(0f).setDuration(300).start();
-            doneCat.setAlpha(0f);
-            doneCat.setVisibility(View.VISIBLE);
-            doneCat.animate().alpha(1f).setDuration(300).start();
+            doneCatView.setAlpha(0f);
+            doneCatView.setVisibility(View.VISIBLE);
+            doneCatView.animate().alpha(1f).setDuration(300).start();
         }
         if (result == GameState.ATE || result == GameState.BOUGHT_AND_ATE) {
             doneCat.eat();
