@@ -1859,7 +1859,8 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         return (c & 0xFF) / 255f;
     }
 
-    private static int buildProgram() {
+    // 3D 캣타워 그림(Tower3D)도 같은 셰이더로 그린다
+    static int buildProgram() {
         int vs = compile(GLES20.GL_VERTEX_SHADER, VERTEX), fs = compile(GLES20.GL_FRAGMENT_SHADER, FRAGMENT);
         int p = GLES20.glCreateProgram();
         GLES20.glAttachShader(p, vs);
