@@ -26,8 +26,6 @@ import android.view.ViewParent;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Random;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 3D 냥이. lab 시안 2 의 3D 냥이를 냥이 방의 CatView 자리에 그대로 끼울 수 있게 만든 것이다. 담당: 팀원 A
@@ -147,7 +145,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     private final float density;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Renderer renderer;
-    private boolean visibleUi = true;
+    private boolean visibleUi; // 처음부터 숨겨진 냥이(퀴즈 결과, 진화)는 보일 때까지 아무것도 돌리지 않는다
 
     // 손가락
     private float lastX, lastY, lastPx, petDistance, moveDistance;
@@ -464,7 +462,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
                 if (velocity != null) velocity.addMovement(e);
                 float step = (float) Math.hypot(x - lastX, y - lastY);
                 moveDistance += step;
-                if (onHead(x, y)) petDistance += step;
+                if (downOnHead && onHead(x, y)) petDistance += step; // 머리 밖에서 시작한 돌리기는 쓰다듬기로 세지 않는다
                 boolean pet = petDistance > 45f; // 한 번 스치는 것 말고 몇 번 문질러야 쓰다듬기로 본다
                 if (pet && !petNotified) {
                     petNotified = true;
@@ -602,7 +600,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     @Override
     public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
         renderer = new Renderer(texture, width, height);
-        renderer.start(!visibleUi);
+        renderer.start(!isShown());
     }
 
     @Override
@@ -612,11 +610,11 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
 
     @Override
     public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
-        if (renderer != null) {
-            renderer.stop(); // GL 스레드가 EGL 을 다 놓을 때까지 기다린 뒤 돌려준다
-            renderer = null;
-        }
-        return true;
+        if (renderer == null) return true;
+        // UI 스레드는 기다리지 않는다. GL 스레드가 EGL 을 다 놓은 뒤 SurfaceTexture 도 직접 놓는다(그래서 false).
+        renderer.stop();
+        renderer = null;
+        return false;
     }
 
     @Override
@@ -633,6 +631,8 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         private EGLContext context = EGL14.EGL_NO_CONTEXT;
         private EGLSurface surface = EGL14.EGL_NO_SURFACE;
         private boolean ready, paused, scheduled;
+        private int restarts;              // GPU 문맥을 잃어 다시 만든 횟수
+        private volatile boolean stopping; // 화면이 없어지는 중(UI 스레드가 켠다)
 
         Renderer(SurfaceTexture texture, int width, int height) {
             this.texture = texture;
@@ -647,6 +647,8 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
             handler.post(this::init);
         }
 
+        // EGL 을 열고, 설정을 좋은 것부터(4배 안티에일리어싱, 그다음 보통) 하나씩 화면까지 만들어 본다.
+        // 이 폰이 3D 를 못 그리는 것이 확실할 때(EGL 시작, 쓸 설정 없음, 셰이더)만 실패로 알린다. 화면이 없어지는 중이면 조용히 끝낸다.
         private void init() {
             try {
                 display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
@@ -654,23 +656,32 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
                 if (display == EGL14.EGL_NO_DISPLAY || !EGL14.eglInitialize(display, version, 0, version, 1)) {
                     throw new IllegalStateException("EGL 시작 실패");
                 }
-                EGLConfig config = chooseConfig(display);
-                if (config == null) throw new IllegalStateException("맞는 EGL 설정이 없음");
-                context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT,
-                        new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
-                if (context == EGL14.EGL_NO_CONTEXT) throw new IllegalStateException("EGL 문맥을 못 만듦");
-                surface = EGL14.eglCreateWindowSurface(display, config, texture, new int[]{EGL14.EGL_NONE}, 0);
-                if (surface == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(display, surface, surface, context)) {
-                    // 화면이 막 없어지는 중일 수 있다. 3D 가 안 되는 폰이라고 보지 않고 이번만 그리지 않는다.
-                    Log.w(TAG, "EGL 화면을 못 만듦: " + EGL14.eglGetError());
+                for (int[] attribs : CONFIGS) {
+                    if (stopping) break;
+                    EGLConfig config = pickConfig(display, attribs);
+                    if (config == null) continue;
+                    context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT,
+                            new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
+                    if (context == EGL14.EGL_NO_CONTEXT) continue;
+                    try {
+                        surface = EGL14.eglCreateWindowSurface(display, config, texture, new int[]{EGL14.EGL_NONE}, 0);
+                    } catch (IllegalArgumentException gone) { // SurfaceTexture 가 이미 풀렸다
+                        surface = EGL14.EGL_NO_SURFACE;
+                    }
+                    if (surface != EGL14.EGL_NO_SURFACE && EGL14.eglMakeCurrent(display, surface, surface, context)) break;
+                    Log.w(TAG, "EGL 화면을 못 만듦, 다음 설정으로: " + EGL14.eglGetError());
+                    dropSurfaceAndContext();
+                }
+                if (stopping) {
                     release();
                     return;
                 }
+                if (surface == EGL14.EGL_NO_SURFACE) throw new IllegalStateException("화면을 만들 EGL 설정이 없음");
                 setUpGl();
             } catch (RuntimeException e) {
                 Log.e(TAG, "3D 냥이를 시작하지 못함", e);
                 release();
-                failed();
+                if (!stopping) failed();
                 return;
             }
             ready = true;
@@ -700,7 +711,16 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
             }
             if (!EGL14.eglSwapBuffers(display, surface)) {
                 int error = EGL14.eglGetError();
-                if (error == EGL14.EGL_BAD_SURFACE || error == EGL14.EGL_BAD_NATIVE_WINDOW || error == EGL14.EGL_CONTEXT_LOST) {
+                if (error == EGL14.EGL_CONTEXT_LOST) {
+                    // GPU 문맥을 잃었다(드라이버 복구 등). 같은 화면에 한 번 다시 만들고, 또 잃으면 2D 로 돌린다.
+                    ready = false;
+                    release();
+                    if (stopping) return;
+                    if (++restarts <= 1) handler.post(this::init);
+                    else failed();
+                    return;
+                }
+                if (error == EGL14.EGL_BAD_SURFACE || error == EGL14.EGL_BAD_NATIVE_WINDOW) {
                     ready = false; // 화면이 없어지는 중이다. 새 화면이 오면 새 GL 스레드가 그린다.
                     return;
                 }
@@ -725,33 +745,33 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
             });
         }
 
+        // UI 스레드에서 부른다. 기다리지 않고, 정리는 GL 스레드가 하던 일을 마친 뒤에 한다.
         void stop() {
-            CountDownLatch done = new CountDownLatch(1);
+            stopping = true;
             handler.post(() -> {
                 ready = false;
                 Choreographer.getInstance().removeFrameCallback(this);
                 release();
-                done.countDown();
+                texture.release(); // onSurfaceTextureDestroyed 가 false 를 돌려줬으니 여기서 놓는다
             });
             thread.quitSafely();
-            try {
-                done.await(1, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+        }
+
+        private void dropSurfaceAndContext() {
+            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface);
+            if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context);
+            surface = EGL14.EGL_NO_SURFACE;
+            context = EGL14.EGL_NO_CONTEXT;
         }
 
         private void release() {
             if (display != EGL14.EGL_NO_DISPLAY) {
-                EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-                if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface);
-                if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context);
+                dropSurfaceAndContext();
                 EGL14.eglReleaseThread();
                 EGL14.eglTerminate(display);
             }
             display = EGL14.EGL_NO_DISPLAY;
-            context = EGL14.EGL_NO_CONTEXT;
-            surface = EGL14.EGL_NO_SURFACE;
         }
 
         private void failed() {
@@ -761,14 +781,13 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         }
     }
 
-    /** 테두리가 덜 깨지게 4배 안티에일리어싱을 먼저 찾고, 안 되면 보통 화면으로. 배경이 비치게 알파 8비트. */
-    private static EGLConfig chooseConfig(EGLDisplay display) {
-        int[][] tries = {attribs(24, 4), attribs(16, 4), attribs(24, 0), attribs(16, 0)};
+    // 고를 EGL 설정. 테두리가 덜 깨지게 4배 안티에일리어싱을 먼저 해 보고, 안 되면 보통 화면으로. 배경이 비치게 알파 8비트.
+    private static final int[][] CONFIGS = {attribs(24, 4), attribs(16, 4), attribs(24, 0), attribs(16, 0)};
+
+    private static EGLConfig pickConfig(EGLDisplay display, int[] attribs) {
         EGLConfig[] configs = new EGLConfig[1];
         int[] num = new int[1];
-        for (int[] a : tries) {
-            if (EGL14.eglChooseConfig(display, a, 0, configs, 0, 1, num, 0) && num[0] > 0) return configs[0];
-        }
+        if (EGL14.eglChooseConfig(display, attribs, 0, configs, 0, 1, num, 0) && num[0] > 0) return configs[0];
         return null;
     }
 

@@ -61,6 +61,7 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.buttonExam).setOnClickListener(v -> pickExamDate());
         switchVoice.setOnCheckedChangeListener((button, checked) -> state.setVoiceOn(checked));
         switchCat3d.setOnCheckedChangeListener((button, checked) -> {
+            if (checked == (state.cat3dOn && Cat3DView.usable(this))) return; // 화면에 맞춰 표시만 바꿀 때는 저장하지 않는다
             if (checked) Cat3DView.clearBroken(this); // 전에 그리다 실패한 기록이 있어도 다시 해 본다
             state.setCat3dOn(checked);
         });
