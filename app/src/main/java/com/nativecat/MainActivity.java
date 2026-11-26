@@ -54,7 +54,8 @@ public class MainActivity extends AppCompatActivity {
     private CatVoice voice;
     private final Random random = new Random();
     private TextView textDday, textSpeech, textStage, textNext;
-    private CatView catView;
+    private CatActor cat;   // 냥이 동작(3D 냥이나 지금 냥이)
+    private View catView;   // 같은 냥이를 뷰로 다룰 때(옮기기, 늦게 하기)
     private ProgressBar progressStage, progressFullness;
     private Button buttonWrongNote;
     private TextView textFullness, textCoins, textFoodCount, textSnackCount;
@@ -65,7 +66,7 @@ public class MainActivity extends AppCompatActivity {
     private AlertDialog hintDialog; // 떠 있는 자동 먹기 안내
     private RoomTilt tilt;          // 기울기와 흔들기(③)
     private boolean yarnPlaying;
-    private final Runnable snackRoll = () -> catView.rollOver(); // 간식을 한 입 먹은 뒤 뒹굴기
+    private final Runnable snackRoll = () -> cat.rollOver(); // 간식을 한 입 먹은 뒤 뒹굴기
 
     // 캣타워: 누르거나 방에 한동안 가만히 두면 냥이가 꼭대기로 올라가 앉았다가 내려온다
     private static final long TOWER_IDLE_MILLIS = 30000, TOWER_STAY_MILLIS = 6000;
@@ -85,7 +86,8 @@ public class MainActivity extends AppCompatActivity {
     // 진화 연출
     private View groupEvolve;
     private EvolveView evolveView;
-    private CatView evolveCat;
+    private CatActor evolveCat;
+    private View evolveCatView;
     private TextView textEvolveTitle, textEvolveMessage;
     private Button buttonEvolveOk;
     private boolean evolving;
@@ -113,7 +115,9 @@ public class MainActivity extends AppCompatActivity {
         textSpeech = findViewById(R.id.textSpeech);
         textStage = findViewById(R.id.textStage);
         textNext = findViewById(R.id.textNext);
-        catView = findViewById(R.id.catView);
+        // 설정에서 3D 냥이를 켰으면(기본) 배치의 CatView 자리에 3D 냥이를 끼운다. 폰이 못 그리면 기록하고 다시 열어 2D 로.
+        cat = Cat3DView.swapIn(findViewById(R.id.catView), state.cat3dOn, this::recreate);
+        catView = (View) cat;
         progressStage = findViewById(R.id.progressStage);
         progressFullness = findViewById(R.id.progressFullness);
         buttonWrongNote = findViewById(R.id.buttonWrongNote);
@@ -127,13 +131,14 @@ public class MainActivity extends AppCompatActivity {
         towerView = findViewById(R.id.towerView);
         groupEvolve = findViewById(R.id.groupEvolve);
         evolveView = findViewById(R.id.evolveView);
-        evolveCat = findViewById(R.id.evolveCat);
+        evolveCat = Cat3DView.swapIn(findViewById(R.id.evolveCat), state.cat3dOn, this::recreate);
+        evolveCatView = (View) evolveCat;
         textEvolveTitle = findViewById(R.id.textEvolveTitle);
         textEvolveMessage = findViewById(R.id.textEvolveMessage);
         buttonEvolveOk = findViewById(R.id.buttonEvolveOk);
 
         voice = new CatVoice(this, talking -> {
-            catView.setTalking(talking);
+            cat.setTalking(talking);
             // 따라 말하기: 냥이가 단어를 다 읽고 나면 듣기 시작한다(읽는 소리를 듣지 않게).
             // 읽기 시작하면 2.5초 대비를 지우고, 끝났다는 알림이 안 올 때만 쓰는 넉넉한 대비로 바꾼다.
             if (talking && waitingToListen && !promptStarted) {
@@ -143,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (!talking && waitingToListen && promptStarted) startListening();
         });
-        catView.setListener(new CatView.Listener() {
+        cat.setListener(new CatView.Listener() {
             @Override
             public void onPet() {
                 scheduleIdleClimb(); // 같이 노는 동안은 저절로 캣타워에 올라가지 않는다
@@ -201,7 +206,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onShake() {
-                catView.startle();
+                cat.startle();
                 if (!waitingToListen && !listening) saySoon("깜짝이야! 흔들지 말라냥!");
             }
         });
@@ -266,6 +271,12 @@ public class MainActivity extends AppCompatActivity {
             state = now;
             lastSeenCorrect = state.todayCorrect();
         }
+        // 설정에서 3D 냥이를 켜거나 껐으면 냥이를 바꿔 끼우려고 화면을 다시 만든다
+        boolean want3d = state.cat3dOn && Cat3DView.usable(this);
+        if (want3d != (cat instanceof Cat3DView)) {
+            recreate();
+            return;
+        }
         state.noteLowDay();                    // 배고팠던 날을 적어 둔다 (자동 먹기 안내용)
         int autoFed = state.autoFeedIfNeeded(); // 자동 먹기가 켜져 있으면 알아서 하나 먹는다
         refresh(); // 퀴즈를 풀고 돌아오면 다시 그린다.
@@ -279,10 +290,10 @@ public class MainActivity extends AppCompatActivity {
         int correct = state.todayCorrect();
         boolean studied = correct > lastSeenCorrect;
         if (autoFed == GameState.ATE || autoFed == GameState.BOUGHT_AND_ATE) {
-            catView.eat();
+            cat.eat();
             saySoon("배고파서 사료를 하나 먹었다냥!");
         } else if (studied) {
-            catView.cheer();
+            cat.cheer();
             saySoon("공부 잘했다냥!");
         }
         lastSeenCorrect = correct;
@@ -324,18 +335,18 @@ public class MainActivity extends AppCompatActivity {
                 tilt.setPaused(true); // 끌어 주는 동안은 냥이가 굴러가지 않는다
                 return true;
             case DragEvent.ACTION_DRAG_LOCATION:
-                catView.watch(e.getX(), e.getY());
+                cat.watch(e.getX(), e.getY());
                 return true;
             case DragEvent.ACTION_DRAG_EXITED:
-                catView.stopWatching();
+                cat.stopWatching();
                 return true;
             case DragEvent.ACTION_DROP:
-                catView.stopWatching();
-                if (!catView.isOnHead(e.getX(), e.getY())) return false;
+                cat.stopWatching();
+                if (!cat.isOnHead(e.getX(), e.getY())) return false;
                 giveItem((String) e.getLocalState());
                 return true;
             case DragEvent.ACTION_DRAG_ENDED:
-                catView.stopWatching();
+                cat.stopWatching();
                 if (!onTower) tilt.setPaused(false); // 캣타워 위에서는 기울여도 안 굴러간다
                 if (!e.getResult()) saySoon("냥이 입까지 끌어다 달라냥!");
                 return true;
@@ -350,17 +361,17 @@ public class MainActivity extends AppCompatActivity {
         int result = snack ? state.giveSnack() : state.feed();
         refresh(); // 대사를 바꾸기 전에 다시 그린다(refresh 가 기분 대사로 되돌려 놓기 때문)
         if (result == GameState.ATE && snack) {
-            catView.bite();
+            cat.bite();
             catView.postDelayed(snackRoll, 1400); // 한 입 먹고 기뻐서 데굴 뒹군다
             saySoon("간식이다냥! 최고다냥!");
         } else if (result == GameState.ATE) {
-            catView.eat();
+            cat.eat();
             saySoon("냠냠! 맛있다냥!");
         } else if (result == GameState.BOUGHT_AND_ATE) {
-            catView.eat();
+            cat.eat();
             saySoon("코인 " + ShopItem.find("food").price + "개로 사료를 사서 먹었다냥!");
         } else if (result == GameState.FULL) {
-            catView.refuse();
+            cat.refuse();
             saySoon("배불러서 못 먹겠다냥!");
         } else if (result == GameState.NO_COINS) {
             saySoon("퀴즈 풀고 와 달라냥!");
@@ -400,7 +411,7 @@ public class MainActivity extends AppCompatActivity {
                 ObjectAnimator.ofFloat(imageYarn, "alpha", 1f, 0f));
         go.setDuration(350);
         go.start();
-        catView.playYarn(); // 냥이 그림 속 실뭉치가 오른쪽에서 굴러 들어온다
+        cat.playYarn(); // 냥이 그림 속 실뭉치가 오른쪽에서 굴러 들어온다
         saySoon("데굴데굴! 재밌다냥!");
         imageYarn.postDelayed(() -> {
             imageYarn.setTranslationX(0f);
@@ -442,7 +453,7 @@ public class MainActivity extends AppCompatActivity {
         float toY = towerView.getTop() + towerView.topY() - (catView.getTop() + h * 0.94f);
         float toScale = Math.min(0.5f, towerView.getWidth() * 1.3f / w);
         float hop = 40 * getResources().getDisplayMetrics().density;
-        catView.setRunning(true);
+        cat.setRunning(true);
         climb = ValueAnimator.ofFloat(0f, 1f);
         climb.setDuration(900);
         climb.addUpdateListener(a -> {
@@ -457,7 +468,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
                 climb = null;
-                catView.setRunning(false);
+                cat.setRunning(false);
                 if (!onTower) return;
                 saySoon("높은 데가 좋다냥!");
                 catView.postDelayed(climbDown, TOWER_STAY_MILLIS);
@@ -479,10 +490,10 @@ public class MainActivity extends AppCompatActivity {
             resetCatPose();
             return;
         }
-        catView.setRunning(true);
+        cat.setRunning(true);
         catView.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(700)
                 .withEndAction(() -> {
-                    catView.setRunning(false);
+                    cat.setRunning(false);
                     resetCatPose();
                     scheduleIdleClimb();
                 }).start();
@@ -490,7 +501,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void resetCatPose() {
         catView.animate().cancel();
-        catView.setRunning(false);
+        cat.setRunning(false);
         catView.setTranslationX(0f);
         catView.setTranslationY(0f);
         catView.setScaleX(1f);
@@ -550,7 +561,7 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         listening = true;
-        catView.listen(true);
+        cat.listen(true);
         textSpeech.setText("듣고 있다냥… " + sayWord.english);
         recognizer.startListening(intent);
     }
@@ -560,20 +571,20 @@ public class MainActivity extends AppCompatActivity {
         waitingToListen = false;
         if (listening && recognizer != null) recognizer.cancel();
         listening = false;
-        catView.listen(false);
+        cat.listen(false);
     }
 
     // 잘 따라 말하면 그루밍, 다른 말로 들리거나 못 들으면 갸우뚱. 코인은 주지 않는다(코인은 공부로만).
     private void finishSaying(List<String> heard, int error) {
         if (!listening) return;
         listening = false;
-        catView.listen(false);
+        cat.listen(false);
         if (SpeechCheck.matches(sayWord.english, heard)) {
-            catView.groom();
+            cat.groom();
             saySoon("발음 좋다냥! " + sayWord.english);
             return;
         }
-        catView.puzzle();
+        cat.puzzle();
         String said = SpeechCheck.firstHeard(heard);
         if (!said.isEmpty()) {
             saySoon("\"" + said + "\"? 다시 들려 달라냥!");
@@ -629,9 +640,9 @@ public class MainActivity extends AppCompatActivity {
     private void refresh() {
         int stage = state.shownStage(); // 새 단계는 진화 연출을 본 뒤에 보여 준다
         int mood = state.mood();
-        catView.setStage(stage);
-        catView.setMood(mood);
-        catView.setOutfit(state.wearHead, state.wearNeck);
+        cat.setStage(stage);
+        cat.setMood(mood);
+        cat.setOutfit(state.wearHead, state.wearNeck);
         textSpeech.setText(CatLook.speechFor(mood));
 
         int fullness = state.fullness();
@@ -698,8 +709,8 @@ public class MainActivity extends AppCompatActivity {
                 textEvolveMessage.setVisibility(View.VISIBLE);
                 // 새 모습이 톡 튀어나오게 한다 (속성 애니메이션)
                 AnimatorSet pop = new AnimatorSet();
-                pop.playTogether(ObjectAnimator.ofFloat(evolveCat, "scaleX", 0.7f, 1f),
-                        ObjectAnimator.ofFloat(evolveCat, "scaleY", 0.7f, 1f));
+                pop.playTogether(ObjectAnimator.ofFloat(evolveCatView, "scaleX", 0.7f, 1f),
+                        ObjectAnimator.ofFloat(evolveCatView, "scaleY", 0.7f, 1f));
                 pop.setInterpolator(new OvershootInterpolator(3f));
                 pop.setDuration(500);
                 pop.start();
@@ -721,7 +732,7 @@ public class MainActivity extends AppCompatActivity {
         state.markEvolved(to);
         evolving = false;
         refresh();
-        catView.eat(); // 새 모습으로 기념 한 끼
+        cat.eat(); // 새 모습으로 기념 한 끼
         saySoon("짠! 새 모습이다냥!");
     }
 
