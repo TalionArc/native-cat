@@ -36,7 +36,7 @@ public class EvolveView extends View {
     private final float[][] sparks = new float[14][3]; // 반짝이마다 방향(라디안), 빠르기, 크기
 
     private long startMillis = -1;
-    private CatView cat;
+    private CatActor cat;
     private int from, to;
     private Listener listener;
     private boolean revealed, done;
@@ -50,7 +50,7 @@ public class EvolveView extends View {
     }
 
     /** cat 을 from 단계에서 to 단계로 진화시키는 연출을 시작한다(약 3.6초). */
-    public void play(CatView cat, int from, int to, Listener listener) {
+    public void play(CatActor cat, int from, int to, Listener listener) {
         this.cat = cat;
         this.from = from;
         this.to = to;
@@ -74,11 +74,11 @@ public class EvolveView extends View {
         float t = (SystemClock.uptimeMillis() - startMillis) / 1000f;
 
         // 냥이 가운데 (이 뷰 기준 좌표)
-        cat.getLocationInWindow(there);
+        ((View) cat).getLocationInWindow(there);
         getLocationInWindow(here);
-        float cx = there[0] - here[0] + cat.getWidth() / 2f;
-        float cy = there[1] - here[1] + cat.getHeight() / 2f;
-        float r = cat.getWidth() / 2f;
+        float cx = there[0] - here[0] + ((View) cat).getWidth() / 2f;
+        float cy = there[1] - here[1] + ((View) cat).getHeight() / 2f;
+        float r = ((View) cat).getWidth() / 2f;
 
         // 냥이: 실루엣으로 옛 모습과 새 모습을 오간다. 바뀌는 간격이 점점 짧아진다.
         if (t < FLICKER_START) {

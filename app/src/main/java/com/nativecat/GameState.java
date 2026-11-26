@@ -71,6 +71,7 @@ public class GameState {
     public boolean alarmOn = true;     // 배고픔 알림 (설정). 기본으로 켜 둔다.
     public boolean autoFeedOn = false; // 자동 먹기 (설정). 기본은 꺼짐.
     public boolean autoBuyOn = false;  // 자동 먹기 때 봉지가 비면 코인으로 사 먹기 (설정). 기본은 꺼짐.
+    public boolean cat3dOn = true;     // 냥이 방의 3D 냥이 (설정). 폰이 3D 를 못 그리면 저절로 지금 냥이(2D)로 나온다.
     public String wearHead = "";       // 입은 머리 꾸미기 id (없으면 "")
     public String wearNeck = "";       // 입은 목 꾸미기 id
 
@@ -390,6 +391,11 @@ public class GameState {
         save();
     }
 
+    public synchronized void setCat3dOn(boolean on) {
+        cat3dOn = on;
+        save();
+    }
+
     /** 처음부터 다시: 저장한 것을 모두 지운다. 다음 get 부터 새 상태다. */
     public synchronized void reset() {
         discarded = true;
@@ -443,6 +449,7 @@ public class GameState {
                 .putInt("bestStage", bestStage)
                 .putBoolean("voiceOn", voiceOn)
                 .putBoolean("alarmOn", alarmOn)
+                .putBoolean("cat3dOn", cat3dOn)
                 .apply();
     }
 
@@ -459,6 +466,7 @@ public class GameState {
         learnedBeforeToday = prefs.getInt("learnedBeforeToday", 0);
         bestStage = prefs.getInt("bestStage", 0);
         voiceOn = prefs.getBoolean("voiceOn", true);
+        cat3dOn = prefs.getBoolean("cat3dOn", true);
         // 코인이 생기기 전에 저장한 것이면 배부름, 코인, 사료는 처음 값 그대로 둔다.
         // 배고픔 알림도 그때는 "준비 중"이라 늘 꺼진 채 저장됐으니 새 기본값(켜짐)을 쓴다.
         if (!prefs.contains("coins")) return;

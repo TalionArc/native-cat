@@ -26,7 +26,7 @@ public class ShopActivity extends AppCompatActivity {
 
     private GameState state;
     private TextView textCoins, textSpeech;
-    private CatView shopCat;
+    private CatActor shopCat;   // 3D 냥이나 지금 냥이
     private ShopAdapter adapter;
 
     @Override
@@ -44,7 +44,7 @@ public class ShopActivity extends AppCompatActivity {
         state = GameState.get(this);
         textCoins = findViewById(R.id.textShopCoins);
         textSpeech = findViewById(R.id.textShopSpeech);
-        shopCat = findViewById(R.id.shopCat);
+        shopCat = Cat3DView.swapIn(findViewById(R.id.shopCat), state.cat3dOn, this::recreate);
         textCoins.setCompoundDrawablesRelativeWithIntrinsicBounds(ItemArt.icon(this, "coin", 20), null, null, null);
         textSpeech.setText("뭘 사 줄 거냥?");
 

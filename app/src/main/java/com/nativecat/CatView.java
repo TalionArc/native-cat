@@ -25,7 +25,7 @@ import java.util.Random;
  * 눈동자는 손가락을 따라가고, 머리를 쓰다듬으면 좋아하고, 몸을 톡 누르면 튕긴다.
  * 앞발은 레이맨처럼 팔 없이 몸 옆에 떠 있어서 손을 흔들거나 사료를 집어 먹을 수 있다.
  */
-public class CatView extends View {
+public class CatView extends View implements CatActor {
 
     public interface Listener {
         void onPet();   // 머리를 쓰다듬기 시작했을 때 (한 번 쓰다듬는 동안 한 번)
