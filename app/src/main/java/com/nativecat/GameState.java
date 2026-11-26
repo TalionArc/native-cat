@@ -37,6 +37,8 @@ public class GameState {
     public static final int START_FULLNESS = 100;  // 처음 시작
     public static final int START_COINS = 20;
     public static final int START_FOOD = 2;
+    public static final int TOWER_WORDS_PER_FLOOR = 50; // 캣타워는 외운 단어 50개마다 한 층 높아진다
+    public static final int TOWER_MAX_FLOORS = 6;
     public static final int AUTO_FEED_AT = 20;     // 자동 먹기는 이 값 이하에서 먹는다
 
     // 사료나 간식을 준 결과
@@ -103,6 +105,12 @@ public class GameState {
 
     public synchronized int learnedCount() {
         return learned.size() + demoBonus;
+    }
+
+    /** 캣타워 층 수. 안 샀으면 0, 샀으면 1층부터 외운 단어에 따라 TOWER_MAX_FLOORS 층까지 */
+    public synchronized int towerFloors() {
+        if (count("cattower") == 0) return 0;
+        return Math.min(TOWER_MAX_FLOORS, 1 + learnedCount() / TOWER_WORDS_PER_FLOOR);
     }
 
     public synchronized boolean isLearned(Word word) {

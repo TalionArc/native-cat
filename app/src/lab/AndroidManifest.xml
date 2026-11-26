@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 애니메이션 시안 빌드(lab)에만 합쳐지는 매니페스트. 앱을 켜면 시안 화면이 바로 뜬다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 3D 냥이(Cat3DView)는 OpenGL ES 2.0 으로 그린다 -->
+    <uses-feature
+        android:glEsVersion="0x00020000"
+        android:required="true" />
+
+    <application
+        android:label="냥이 시안"
+        tools:replace="android:label">
+
+        <!-- 시안 빌드에서는 냥이 방 대신 시안 화면을 런처에 띄운다 -->
+        <activity
+            android:name="com.nativecat.MainActivity"
+            tools:node="merge">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+
+        <!-- 시안 2(3D 냥이)가 첫 화면이고, 시안 1(그림 변형)은 거기서 연다 -->
+        <activity
+            android:name="com.nativecat.lab.Cat3DActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.nativecat.lab.AnimLabActivity"
+            android:exported="false" />
+    </application>
+
+</manifest>

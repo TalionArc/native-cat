@@ -20,7 +20,8 @@ public final class ItemArt {
     private static final int LINE = 0xFF4A3B32, GOLD = 0xFFF2C14E, GOLD_DARK = 0xFFD9A21B, KIBBLE = 0xFFD98A4E,
             BAG = 0xFFF0A868, BAG_TOP = 0xFFD98A4E, WHITE = 0xFFFFFFFF, FISH = 0xFFF7A8A0, YARN = 0xFFF49AC1,
             YARN_DARK = 0xFFD9709E, RIBBON = 0xFFF0607F, STRAW = 0xFFF6D37A, STRAW_DARK = 0xFFD9B04E,
-            RED = 0xFFE4572E, MINT = 0xFF9EDFC8, MINT_DARK = 0xFF6FC2A6, NAVY = 0xFF2F3A56, CREAM = 0xFFFFF6E9;
+            RED = 0xFFE4572E, MINT = 0xFF9EDFC8, MINT_DARK = 0xFF6FC2A6, NAVY = 0xFF2F3A56, CREAM = 0xFFFFF6E9,
+            WOOD = 0xFFD9A47A, SISAL = 0xFFEBD3A6, SISAL_DARK = 0xFFC9A574, PEACH = 0xFFF7C59F;
 
     private static final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -43,7 +44,7 @@ public final class ItemArt {
 
     /**
      * id 그림을 (cx, cy)를 가운데로 size 크기에 그린다. line 은 바깥 좌표 기준 선 굵기다.
-     * id: coin, kibble, food, food5, snack, yarn, ribbon, strawhat, beanie, bell, bowtie
+     * id: coin, kibble, food, food5, snack, yarn, ribbon, strawhat, beanie, bell, bowtie, cattower
      */
     public static void draw(Canvas c, String id, float cx, float cy, float size, float line) {
         c.save();
@@ -62,6 +63,7 @@ public final class ItemArt {
             case "beanie": beanie(c); break;
             case "bell": bell(c); break;
             case "bowtie": bowTie(c); break;
+            case "cattower": drawTower(c, 22f, 96f, 56f, 26f, 3, lineWidth); break;
         }
         c.restore();
     }
@@ -313,6 +315,62 @@ public final class ItemArt {
     }
 
     // ---------------- 그리기 도우미 ----------------
+
+    /**
+     * 캣타워를 그린다. 아래 왼쪽 (left, bottom)에서 위로 floors 층을 쌓는다. floorHeight 는 한 층 높이,
+     * line 은 이 좌표 기준 선 굵기. 냥이 방(CatTowerView)과 상점 칸(cattower)이 같이 쓴다.
+     * 맨 위 판의 윗면은 bottom - towerBase(floorHeight) - floors * floorHeight 이다.
+     */
+    public static void drawTower(Canvas c, float left, float bottom, float width, float floorHeight, int floors, float line) {
+        lineWidth = line;
+        float base = towerBase(floorHeight);
+        roundRect(c, left, bottom - base, left + width, bottom, base * 0.4f, WOOD); // 받침
+        float y = bottom - base;
+        float plate = floorHeight * 0.2f;
+        for (int i = 0; i < floors; i++) {
+            float top = y - floorHeight; // 이번 층 판의 윗면
+            // 밧줄을 감은 기둥: 층마다 왼쪽, 오른쪽을 번갈아 세운다
+            float postW = width * 0.24f;
+            float postX = left + width * (i % 2 == 0 ? 0.36f : 0.64f) - postW / 2f;
+            roundRect(c, postX, top + plate, postX + postW, y, postW * 0.25f, SISAL);
+            stroke.setColor(SISAL_DARK);
+            stroke.setStrokeWidth(line * 0.7f);
+            for (float s = top + plate + floorHeight * 0.14f; s < y - line; s += floorHeight * 0.14f) {
+                c.drawLine(postX + line, s, postX + postW - line, s, stroke);
+            }
+            // 판: 위로 갈수록 색을 번갈아
+            roundRect(c, left, top, left + width, top + plate, plate * 0.45f, i % 2 == 0 ? MINT : PEACH);
+            y = top;
+        }
+        // 맨 위 방석
+        float cx = left + width / 2f;
+        path.reset();
+        path.moveTo(cx - width * 0.36f, y);
+        path.quadTo(cx - width * 0.36f, y - floorHeight * 0.22f, cx, y - floorHeight * 0.22f);
+        path.quadTo(cx + width * 0.36f, y - floorHeight * 0.22f, cx + width * 0.36f, y);
+        path.close();
+        shape(c, CREAM);
+        // 아래 판에 매달린 털방울 장난감
+        if (floors >= 2) {
+            float hx = left + width * 0.88f, hy = bottom - base - floorHeight + plate;
+            stroke.setColor(LINE);
+            stroke.setStrokeWidth(line * 0.6f);
+            c.drawLine(hx, hy, hx, hy + floorHeight * 0.35f, stroke);
+            circle(c, hx, hy + floorHeight * 0.42f, width * 0.08f, YARN);
+        }
+    }
+
+    /** 캣타워 받침 높이 */
+    public static float towerBase(float floorHeight) {
+        return floorHeight * 0.22f;
+    }
+
+    private static void roundRect(Canvas c, float l, float t, float r, float b, float radius, int color) {
+        oval.set(l, t, r, b);
+        fill.setColor(color);
+        c.drawRoundRect(oval, radius, radius, fill);
+        c.drawRoundRect(oval, radius, radius, outline());
+    }
 
     private static Paint outline() {
         stroke.setColor(LINE);

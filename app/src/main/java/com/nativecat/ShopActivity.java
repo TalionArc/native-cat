@@ -77,6 +77,8 @@ public class ShopActivity extends AppCompatActivity {
                 } else {
                     textSpeech.setText(item.name + " 벗었다냥.");
                 }
+            } else if (item.kind == ShopItem.ROOM) {
+                textSpeech.setText("캣타워는 방에 있다냥. 누르면 올라간다냥!");
             } else {
                 textSpeech.setText("실뭉치는 방에 있다냥. 눌러서 같이 놀자냥!");
             }
@@ -95,6 +97,8 @@ public class ShopActivity extends AppCompatActivity {
                 textSpeech.setText("간식이다냥! 방에서 입으로 끌어 달라냥.");
             } else if (item.kind == ShopItem.TOY) {
                 textSpeech.setText("실뭉치다냥! 방에 놓아 뒀다냥.");
+            } else if (item.kind == ShopItem.ROOM) {
+                textSpeech.setText("캣타워다냥! 공부할수록 높아진다냥.");
             } else {
                 textSpeech.setText(item.name + " 어울리냥?");
             }
