@@ -31,7 +31,7 @@ public class CollectionActivity extends AppCompatActivity {
 
     private GameState state;
     private CatVoice voice;
-    private CatView talkingCat; // 지금 말하는 칸의 냥이
+    private CatActor talkingCat; // 지금 말하는 칸의 냥이
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,7 +55,7 @@ public class CollectionActivity extends AppCompatActivity {
         GridView grid = findViewById(R.id.gridStages);
         grid.setAdapter(new StageAdapter());
         grid.setOnItemClickListener((parent, view, position, id) ->
-                tapped(position, view.findViewById(R.id.stageCat)));
+                tapped(position, (CatActor) view.findViewById(R.id.stageCat)));
     }
 
     @Override
@@ -68,7 +68,7 @@ public class CollectionActivity extends AppCompatActivity {
         return stage <= state.bestStage();
     }
 
-    private void tapped(int stage, CatView cat) {
+    private void tapped(int stage, CatActor cat) {
         if (!unlocked(stage)) {
             Toast.makeText(this, GrowthRules.STAGE_START[stage] + "단어를 외우면 만나요",
                     Toast.LENGTH_SHORT).show();
@@ -103,9 +103,13 @@ public class CollectionActivity extends AppCompatActivity {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            View view = convertView != null ? convertView
-                    : LayoutInflater.from(parent.getContext()).inflate(R.layout.item_stage, parent, false);
-            CatView cat = view.findViewById(R.id.stageCat);
+            View view = convertView;
+            if (view == null) {
+                view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_stage, parent, false);
+                // 설정에서 3D 냥이를 켰으면(기본) 칸의 냥이도 3D 로 바꿔 끼운다
+                Cat3DView.swapIn(view.findViewById(R.id.stageCat), state.cat3dOn, CollectionActivity.this::recreate);
+            }
+            CatActor cat = (CatActor) view.findViewById(R.id.stageCat);
             TextView name = view.findViewById(R.id.stageName);
             TextView info = view.findViewById(R.id.stageInfo);
 
@@ -120,8 +124,8 @@ public class CollectionActivity extends AppCompatActivity {
                 name.setText("???");
                 info.setText(start + "단어에서 만나요");
             }
-            // 냥이를 직접 눌러도 칸을 누른 것과 같다 (CatView 는 톡 누르면 performClick 을 부른다)
-            cat.setOnClickListener(v -> tapped(position, cat));
+            // 냥이를 직접 눌러도 칸을 누른 것과 같다 (CatView, Cat3DView 모두 톡 누르면 performClick 을 부른다)
+            ((View) cat).setOnClickListener(v -> tapped(position, cat));
             return view;
         }
     }
