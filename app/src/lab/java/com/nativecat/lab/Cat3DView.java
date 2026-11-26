@@ -10,6 +10,8 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
 
+import com.nativecat.Mesh3D;
+
 import java.util.Arrays;
 import java.util.Random;
 
