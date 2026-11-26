@@ -93,7 +93,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean evolving;
 
     // 냥이가 반응해서 바꾼 말풍선을 잠시 뒤 원래 대사로 돌려놓는다.
-    private final Runnable restoreSpeech = () -> textSpeech.setText(CatLook.speechFor(state.mood()));
+    private final Runnable restoreSpeech = () -> textSpeech.setText(CatLook.speechFor(state.mood(), state.fullness()));
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -643,9 +643,9 @@ public class MainActivity extends AppCompatActivity {
         cat.setStage(stage);
         cat.setMood(mood);
         cat.setOutfit(state.wearHead, state.wearNeck);
-        textSpeech.setText(CatLook.speechFor(mood));
-
         int fullness = state.fullness();
+        textSpeech.setText(CatLook.speechFor(mood, fullness));
+
         progressFullness.setProgress(fullness);
         textFullness.setText(String.valueOf(fullness));
         textCoins.setText(String.valueOf(state.coins()));
