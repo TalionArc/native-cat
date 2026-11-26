@@ -33,6 +33,11 @@
         <activity
             android:name="com.nativecat.lab.AnimLabActivity"
             android:exported="false" />
+
+        <!-- 냥이 방에 들어간 3D 냥이의 동작을 버튼으로 하나씩 보는 화면(adb 로도 열 수 있게 밖에 연다) -->
+        <activity
+            android:name="com.nativecat.lab.Cat3DActionsActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

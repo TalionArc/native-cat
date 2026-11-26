@@ -35,7 +35,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private GameState state;
     private TextView textExamDate;
-    private MaterialSwitch switchVoice, switchAlarm, switchAutoFeed, switchAutoBuy;
+    private MaterialSwitch switchVoice, switchCat3d, switchAlarm, switchAutoFeed, switchAutoBuy;
     private View groupAutoBuy;
 
     @Override
@@ -52,6 +52,7 @@ public class SettingsActivity extends AppCompatActivity {
         state = GameState.get(this);
         textExamDate = findViewById(R.id.textExamDate);
         switchVoice = findViewById(R.id.switchVoice);
+        switchCat3d = findViewById(R.id.switchCat3d);
         switchAlarm = findViewById(R.id.switchAlarm);
         switchAutoFeed = findViewById(R.id.switchAutoFeed);
         switchAutoBuy = findViewById(R.id.switchAutoBuy);
@@ -59,6 +60,11 @@ public class SettingsActivity extends AppCompatActivity {
 
         findViewById(R.id.buttonExam).setOnClickListener(v -> pickExamDate());
         switchVoice.setOnCheckedChangeListener((button, checked) -> state.setVoiceOn(checked));
+        switchCat3d.setOnCheckedChangeListener((button, checked) -> {
+            if (checked == (state.cat3dOn && Cat3DView.usable(this))) return; // 화면에 맞춰 표시만 바꿀 때는 저장하지 않는다
+            if (checked) Cat3DView.clearBroken(this); // 전에 그리다 실패한 기록이 있어도 다시 해 본다
+            state.setCat3dOn(checked);
+        });
         switchAlarm.setOnCheckedChangeListener((button, checked) -> state.setAlarmOn(checked));
         switchAutoFeed.setOnCheckedChangeListener((button, checked) -> {
             state.setAutoFeedOn(checked);
@@ -98,6 +104,7 @@ public class SettingsActivity extends AppCompatActivity {
         String dday = days > 0 ? "D-" + days : days == 0 ? "D-day" : "시험 끝";
         textExamDate.setText(state.examDate + " (" + dday + ")");
         switchVoice.setChecked(state.voiceOn);
+        switchCat3d.setChecked(state.cat3dOn && Cat3DView.usable(this));
         switchAlarm.setChecked(state.alarmOn);
         switchAutoFeed.setChecked(state.autoFeedOn);
         switchAutoBuy.setChecked(state.autoBuyOn);
