@@ -619,6 +619,20 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
 
     @Override
     public void onSurfaceTextureUpdated(SurfaceTexture texture) {
+        Runnable r = afterDraw;
+        if (r == null) return;
+        afterDraw = null;
+        post(r); // 그리는 도중에 불리므로, 화면을 바꾸는 일은 이번 그리기가 끝난 뒤에 한다
+    }
+
+    private Runnable afterDraw; // 다음 장면이 화면에 올라오면 한 번 부를 것(UI 스레드)
+
+    /**
+     * 다음 장면이 화면에 올라오면 r 을 한 번 부른다(UI 스레드). 숨겨 두었던 3D 냥이는 보여야 GL 준비를 시작하므로,
+     * 처음 보여 줄 때 냥이 자리가 비어 보이지 않게 쓴다(진화 연출).
+     */
+    public void whenDrawn(Runnable r) {
+        afterDraw = r;
     }
 
     /** GL 스레드 하나. 화면 주기(Choreographer)마다 한 장씩 그린다. */

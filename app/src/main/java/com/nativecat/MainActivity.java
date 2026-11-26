@@ -701,7 +701,33 @@ public class MainActivity extends AppCompatActivity {
         textEvolveTitle.setText("어? 냥이 모습이…!");
         textEvolveMessage.setVisibility(View.INVISIBLE);
         buttonEvolveOk.setVisibility(View.INVISIBLE);
+        evolveCat.setStage(from); // 첫 장면부터 옛 모습으로
+        evolveCat.setSilhouette(0);
         groupEvolve.setVisibility(View.VISIBLE);
+        if (!(evolveCat instanceof Cat3DView)) {
+            startEvolution(from, to);
+            return;
+        }
+        // 3D 냥이는 진화 칸이 보여야 GL 준비를 시작해서 첫 장면이 늦게 올라온다. 그동안 칸을 투명하게 두어
+        // 빛살 가운데 냥이 자리가 비어 보이지 않게 하고, 첫 장면이 올라오면(늦어도 0.8초 뒤) 연출을 시작한다.
+        groupEvolve.setAlpha(0f);
+        Runnable begin = new Runnable() {
+            private boolean started;
+
+            @Override
+            public void run() {
+                if (started) return;
+                started = true;
+                groupEvolve.removeCallbacks(this);
+                groupEvolve.setAlpha(1f);
+                startEvolution(from, to);
+            }
+        };
+        ((Cat3DView) evolveCat).whenDrawn(begin);
+        groupEvolve.postDelayed(begin, 800);
+    }
+
+    private void startEvolution(int from, int to) {
         evolveView.play(evolveCat, from, to, new EvolveView.Listener() {
             @Override
             public void onReveal() {
