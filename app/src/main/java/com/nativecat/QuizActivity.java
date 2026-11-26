@@ -309,12 +309,12 @@ public class QuizActivity extends AppCompatActivity {
             } else {
                 catView.cheer();
             }
-            lockAnswer(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘하셨어요.");
+            lockAnswer(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘했어요.");
         } else {
             state.markWrong(word);
             stopUdada();
             catView.sulk();
-            lockAnswer("아쉬워요! 다음엔 맞히실 수 있을 거예요.\n정답: " + rightAnswer);
+            lockAnswer("아쉬워요! 다음엔 맞힐 수 있어요.\n정답: " + rightAnswer);
         }
         popCoins(earned);
         if (question == null) voice.speak(word.english); // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다

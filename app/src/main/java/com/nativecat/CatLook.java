@@ -14,7 +14,16 @@ public class CatLook {
             "짐 싸는 중이다냥! 돌아와 달라냥."
     };
 
+    // 기분 0(배부름 41 이상) 가운데 이 값부터만 "배부르다냥!"이라고 한다
+    private static final int FULL_SPEECH_FROM = 81;
+
     public static String speechFor(int mood) {
+        return SPEECH[mood];
+    }
+
+    /** 냥이 방 말풍선. 배부름 41~80은 아직 가득 차지 않았으니 "기분 좋다냥!" */
+    public static String speechFor(int mood, int fullness) {
+        if (mood == 0 && fullness < FULL_SPEECH_FROM) return "기분 좋다냥!";
         return SPEECH[mood];
     }
 }
