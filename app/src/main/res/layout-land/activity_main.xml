@@ -44,12 +44,14 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1">
 
-                <!-- 캣타워(상점에서 사면 놓인다). 냥이보다 먼저 그려서 냥이가 앞에 온다 -->
+                <!-- 캣타워(상점에서 사면 놓인다). 냥이보다 먼저 그려서 냥이가 앞에 온다.
+                     위는 D-day 칩이라, 가장 높은 탑 꼭대기에 앉은 냥이도 이 칸 안에 들게 위를 비운다 -->
                 <com.nativecat.CatTowerView
                     android:id="@+id/towerView"
                     android:layout_width="64dp"
                     android:layout_height="match_parent"
                     android:layout_gravity="end"
+                    android:layout_marginTop="64dp"
                     android:contentDescription="@string/tower_description"
                     android:visibility="gone" />
 

@@ -41,9 +41,11 @@
             android:layout_weight="1"
             android:fillViewport="true">
 
+        <!-- 높은 캣타워 꼭대기의 냥이와 오를 때 뛰는 냥이가 방 칸 위로 나가도 잘리지 않게 한다(clipChildren) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
             android:gravity="center_horizontal"
             android:orientation="vertical">
 

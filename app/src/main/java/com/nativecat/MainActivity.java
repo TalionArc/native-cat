@@ -129,6 +129,7 @@ public class MainActivity extends AppCompatActivity {
         groupSnack = findViewById(R.id.groupSnack);
         imageYarn = findViewById(R.id.imageYarn);
         towerView = findViewById(R.id.towerView);
+        towerView.setUse3D(cat instanceof Cat3DView); // 냥이가 3D 면 캣타워도 같은 그림체의 3D 로
         groupEvolve = findViewById(R.id.groupEvolve);
         evolveView = findViewById(R.id.evolveView);
         evolveCat = Cat3DView.swapIn(findViewById(R.id.evolveCat), state.cat3dOn, this::recreate);
