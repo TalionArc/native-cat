@@ -1,4 +1,4 @@
-package com.nativecat.lab;
+package com.nativecat;
 
 import android.opengl.GLES20;
 
@@ -8,10 +8,10 @@ import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;
 
 /**
- * 3D 냥이 시안이 쓰는 도형 하나(꼭짓점마다 위치 xyz + 법선 xyz). lab 빌드에만 들어간다. 담당: 팀원 A
+ * 3D 냥이(Cat3DView, lab 시안 2)가 쓰는 도형 하나(꼭짓점마다 위치 xyz + 법선 xyz). 담당: 팀원 A
  * 삼각형은 밖에서 볼 때 반시계 방향으로 감는다. 테두리는 앞면을 버리고 법선 쪽으로 부풀린 뒷면으로 그리므로 감는 방향이 틀리면 테두리가 도형을 덮는다.
  */
-final class Mesh3D {
+public final class Mesh3D {
 
     private static final int STRIDE = 6 * 4;
 
@@ -29,19 +29,19 @@ final class Mesh3D {
     }
 
     /** 꼴이 매 장면 바뀌는 도형(꼬리)은 꼭짓점만 바꿔 넣는다. 꼭짓점 수는 같아야 한다. */
-    void update(float[] newData) {
+    public void update(float[] newData) {
         data = newData;
         dirty = true;
     }
 
     /** GL 화면이 새로 만들어지면 예전 버퍼 이름은 쓸모가 없다. 다음 그리기 때 다시 올린다. */
-    void forget() {
+    public void forget() {
         vbo = 0;
         ibo = 0;
         dirty = true;
     }
 
-    void draw(int aPos, int aNormal) {
+    public void draw(int aPos, int aNormal) {
         if (vbo == 0) {
             int[] ids = new int[2];
             GLES20.glGenBuffers(2, ids, 0);
@@ -73,7 +73,7 @@ final class Mesh3D {
     // ---------------- 도형 만들기 ----------------
 
     /** 반지름 1, 가운데가 원점인 구. */
-    static Mesh3D sphere(int rings, int segments) {
+    public static Mesh3D sphere(int rings, int segments) {
         float[] r = new float[rings + 1], y = new float[rings + 1];
         for (int i = 0; i <= rings; i++) {
             double phi = Math.PI * i / rings;   // 아래 극에서 위 극으로
@@ -87,7 +87,7 @@ final class Mesh3D {
      * 옆모습 선(r, y)을 y 축 둘레로 돌려 만든 도형. 선은 바깥 면을 아래에서 위로 따라가게 준다(안쪽 면이면 위에서 아래로).
      * nr, ny 가 null 이면 선의 기울기로 법선을 구한다.
      */
-    static Mesh3D lathe(float[] r, float[] y, float[] nr, float[] ny, int segments) {
+    public static Mesh3D lathe(float[] r, float[] y, float[] nr, float[] ny, int segments) {
         int n = r.length;
         if (nr == null) {
             nr = new float[n];
@@ -129,19 +129,19 @@ final class Mesh3D {
     }
 
     /** 바닥 반지름 1, 높이 1, 끝이 살짝 둥근 원뿔(귀). 밑면은 머리에 묻히므로 막지 않는다. */
-    static Mesh3D cone(int segments) {
+    public static Mesh3D cone(int segments) {
         float[] r = {1f, 0.86f, 0.62f, 0.36f, 0.14f, 0f};
         float[] y = {0f, 0.2f, 0.45f, 0.7f, 0.9f, 1f};
         return lathe(r, y, null, null, segments);
     }
 
     /** 위를 보는 반지름 1 원판(그림자). */
-    static Mesh3D disc(int segments) {
+    public static Mesh3D disc(int segments) {
         return lathe(new float[]{1f, 0f}, new float[]{0f, 0f}, new float[]{0f, 0f}, new float[]{1f, 1f}, segments);
     }
 
     /** y 축 둘레 고리. 고리 반지름 1, 관 반지름 tube(안경테). */
-    static Mesh3D torus(float tube, int rings, int segments) {
+    public static Mesh3D torus(float tube, int rings, int segments) {
         float[] r = new float[rings + 1], y = new float[rings + 1], nr = new float[rings + 1], ny = new float[rings + 1];
         for (int i = 0; i <= rings; i++) {
             double phi = -Math.PI + 2 * Math.PI * i / rings; // 안쪽에서 시작해 아래, 바깥, 위로 한 바퀴
@@ -154,21 +154,21 @@ final class Mesh3D {
     }
 
     /** 사료 그릇. 바닥이 y=0, 바깥 반지름 1. */
-    static Mesh3D bowl(int segments) {
+    public static Mesh3D bowl(int segments) {
         float[] r = {0f, 0.6f, 0.86f, 1f, 1f, 0.9f, 0.8f, 0.55f, 0f};
         float[] y = {0f, 0f, 0.2f, 0.5f, 0.56f, 0.56f, 0.3f, 0.2f, 0.2f};
         return lathe(r, y, null, null, segments);
     }
 
     /** 모서리가 둥근 납작 원기둥(캣타워 받침, 판, 기둥). 바닥 y=0, 높이 1, 반지름 1. */
-    static Mesh3D puck(int segments) {
+    public static Mesh3D puck(int segments) {
         float[] r = {0f, 0.97f, 1f, 1f, 0.97f, 0f};
         float[] y = {0f, 0f, 0.25f, 0.75f, 1f, 1f};
         return lathe(r, y, null, null, segments);
     }
 
     /** 옆면이 y 축과 나란한 원기둥(학사모 띠). 높이 1, 반지름 1, 위아래는 열려 있다. */
-    static Mesh3D band(int segments) {
+    public static Mesh3D band(int segments) {
         return lathe(new float[]{1f, 1f}, new float[]{0f, 1f}, new float[]{1f, 1f}, new float[]{0f, 0f}, segments);
     }
 
@@ -176,12 +176,12 @@ final class Mesh3D {
      * 반시계로 도는 볼록하거나 가운데에서 다 보이는 평면 모양(xy)을 z 쪽으로 depth 만큼 두께를 준 도형(하트, 학사모 판, 책).
      * 앞뒤 면은 cx, cy 를 가운데로 부채꼴로 나눈다.
      */
-    static Mesh3D extrude(float[] xy, float cx, float cy, float depth) {
+    public static Mesh3D extrude(float[] xy, float cx, float cy, float depth) {
         return extrude(xy, cx, cy, depth, true);
     }
 
     /** front 가 false 면 앞면을 빼고 만든다(테두리 껍데기: 앞면은 어차피 안 그리고, 오목한 곳에서 접힌 앞면이 도형을 가린다). */
-    static Mesh3D extrude(float[] xy, float cx, float cy, float depth, boolean front) {
+    public static Mesh3D extrude(float[] xy, float cx, float cy, float depth, boolean front) {
         int n = xy.length / 2;
         float h = depth / 2f;
         // 앞면(가운데 + n), 뒷면(가운데 + n), 옆면(모서리마다 4)
@@ -226,7 +226,7 @@ final class Mesh3D {
      * 하트 모양(가로 약 2, 세로 약 2, 가운데가 원점). grow 가 0 보다 크면 그만큼 사방으로 키운 테두리용 하트다.
      * 납작한 도형은 면마다 법선이 달라 부풀리면 테두리가 끊기므로, 테두리는 이렇게 한 벌 크게 만들어 뒷면만 그린다.
      */
-    static Mesh3D heart(float depth, float grow) {
+    public static Mesh3D heart(float depth, float grow) {
         int n = 40;
         float[] xy = new float[n * 2];
         for (int i = 0; i < n; i++) {
@@ -265,7 +265,7 @@ final class Mesh3D {
     }
 
     /** 가로 w, 세로 h 직사각형 판(가운데가 원점). */
-    static Mesh3D box(float w, float h, float depth) {
+    public static Mesh3D box(float w, float h, float depth) {
         float x = w / 2f, y = h / 2f;
         return extrude(new float[]{-x, -y, x, -y, x, y, -x, y}, 0f, 0f, depth);
     }
@@ -273,7 +273,7 @@ final class Mesh3D {
     // ---------------- 관(꼬리, 입, 줄무늬) ----------------
 
     /** 점 count 개를 잇는 관. 꼴이 매번 바뀌면 tubeData 로 꼭짓점만 다시 만든다. 양 끝은 반구로 막는다. */
-    static Mesh3D tube(float[] points, float[] radii, int sides, boolean dynamic) {
+    public static Mesh3D tube(float[] points, float[] radii, int sides, boolean dynamic) {
         int count = points.length / 3;
         int rings = count + 2 * CAP;
         short[] index = new short[(rings - 1) * sides * 6];
@@ -291,7 +291,7 @@ final class Mesh3D {
 
     private static final int CAP = 3; // 끝 반구를 이루는 고리 수
 
-    static float[] tubeData(float[] p, float[] radii, int sides) {
+    public static float[] tubeData(float[] p, float[] radii, int sides) {
         int count = p.length / 3;
         int rings = count + 2 * CAP, cols = sides + 1;
         float[] data = new float[rings * cols * 6];
