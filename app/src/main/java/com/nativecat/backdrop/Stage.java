@@ -25,8 +25,13 @@ public final class Stage {
     public final boolean wide;      // 가로 화면이면 true. 오른쪽 반(x > uiX)에 글과 버튼이 있다
     public final float uiX;         // 가로 화면에서 글과 버튼 칸이 시작하는 x(세로 화면은 w)
     public final boolean thumb;     // 상점 칸의 작은 정사각형 그림이면 true(잔무늬는 줄여도 된다)
+    public final boolean motion;    // 움직임 층(Motion)이 위에 그려지면 true. 그러면 움직임 층이 그리는 것(내리는 눈 등)은 빼고 그린다
 
     public Stage(float w, float h, float u, float catX, float feetY, float catH, boolean wide, boolean thumb) {
+        this(w, h, u, catX, feetY, catH, wide, thumb, false);
+    }
+
+    public Stage(float w, float h, float u, float catX, float feetY, float catH, boolean wide, boolean thumb, boolean motion) {
         this.w = w;
         this.h = h;
         this.u = u;
@@ -35,6 +40,7 @@ public final class Stage {
         this.catH = catH;
         this.wide = wide;
         this.thumb = thumb;
+        this.motion = motion;
         this.uiX = wide ? w * 0.5f : w;
         wallBottom = feetY - 0.16f * catH;
         vpX = catX;

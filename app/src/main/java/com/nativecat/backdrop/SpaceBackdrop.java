@@ -15,12 +15,14 @@ import java.util.Random;
  * 벽 없이 파스텔 보라 우주 하늘과 위로 볼록한 달 표면 땅을 그린다. 하늘에는 별, 고리 행성, 초승달, 별똥별,
  * 냥이 머리 뒤의 옅은 성운을 두고, 땅에는 타원 호와 얕은 크레이터를 바닥 원근에 맞춰 깐다.
  * 가장 어두운 곳도 밝은 보라로 유지하고, 냥이 바로 뒤는 조용하게 비워 둔다.
+ * 냥이 방에서 배경 움직임을 켜면 별 점 절반쯤과 네 갈래 반짝임, 별똥별은 빼고 그리고 SpaceMotion 이 반짝이게 그린다.
  */
 public final class SpaceBackdrop extends Backdrop {
 
     private static final int SKY_TOP = 0xFF8F86C9, SKY_LOW = 0xFFCFC8EE;
     private static final int NEBULA = 0xFFE3DDF7;
-    private static final int CREAM = 0xFFFFF1B8, CREAM_DEEP = 0xFFF1D98F;
+    static final int CREAM = 0xFFFFF1B8;  // 별빛 색(SpaceMotion 도 쓴다)
+    private static final int CREAM_DEEP = 0xFFF1D98F;
     private static final int GROUND_FAR = 0xFFCFCBE8, GROUND_NEAR = 0xFFB2ADD6;
     private static final int CRATER = 0xFFA9A4CF, CRATER_LIT = 0xFFE3DFF3;
     private static final int PLANET_LIT = 0xFFD9F6EB, PLANET = 0xFF9EDFC8, PLANET_DARK = 0xFF79BCA8;
@@ -32,13 +34,122 @@ public final class SpaceBackdrop extends Backdrop {
     }
 
     @Override
+    public boolean moves() {
+        return true;
+    }
+
+    @Override
+    public Motion motion(Stage s) {
+        return new SpaceMotion(s);
+    }
+
+    /**
+     * 하늘에 놓을 것의 자리: 고리 행성, 초승달, 별똥별, 별 점, 네 갈래 반짝임.
+     * 멈춘 그림(draw)과 움직임 층(SpaceMotion)이 같은 자리에 그리도록 여기서 한 번에 정한다.
+     */
+    static final class Sky {
+        final float hy;                    // 가운데 지평선 높이
+        final float pr, px, py;            // 고리 행성 반지름과 가운데
+        final float mx, my, mr;            // 초승달
+        final boolean moon, shoot;         // 초승달과 별똥별을 그리는지(세로 화면만)
+        final float sx1, sy1, sx2, sy2;    // 멈춘 별똥별의 꼬리와 머리
+        final int n;                       // 별 점 수
+        final float[] starX, starY, starR, starA;
+        final boolean[] twinkle;           // 움직임 층이 반짝이게 그리는 별 점(맨 위 글자 칸의 옅은 점은 빼고 절반쯤)
+        final float[][] sparkles;          // 네 갈래 반짝임 {x, y, 반지름, 알파}
+
+        Sky(Stage s) {
+            float wb = s.wallBottom, u = s.u;
+            float catR = 0.45f * s.catH;   // 냥이 바로 뒤 조용한 구역의 반폭
+            float catTop = s.feetY - s.catH;
+            hy = wb - 0.012f * s.catH;
+            float minWH = Math.min(s.w, s.h);
+            pr = (s.thumb ? 0.135f : s.wide ? 0.06f : 0.07f) * minWH;
+            if (s.thumb) {
+                px = s.w * 0.58f;
+                py = wb * 0.34f;
+            } else if (s.wide) {
+                px = s.uiX * 0.84f;
+                py = wb * 0.46f;
+            } else {
+                px = s.w * 0.83f;
+                py = wb * 0.50f;
+            }
+            mx = s.w * 0.20f;
+            my = wb * 0.70f;
+            mr = 0.040f * s.w;
+            moon = !s.wide && !s.thumb;
+            shoot = !s.wide && !s.thumb;
+            sx1 = s.w * 0.93f;
+            sy1 = wb * 0.345f;
+            sx2 = s.w * 0.75f;
+            sy2 = wb * 0.415f;
+
+            Random rnd = new Random(2611);
+            int want = s.thumb ? 6 : 30;
+            float topBand = 0.30f * wb;      // 위 약 25% UI 칸: 아주 연한 점만
+            float xMax = s.wide ? s.uiX * 1.02f : s.w;
+            int made = 0;
+            starX = new float[want];
+            starY = new float[want];
+            starR = new float[want];
+            starA = new float[want];
+            twinkle = new boolean[want];
+            for (int tries = 0; tries < 900 && made < want; tries++) {
+                float x = (0.03f + 0.94f * rnd.nextFloat()) * xMax;
+                float y = (0.03f + 0.90f * rnd.nextFloat()) * (hy - 10 * u);
+                if (s.thumb) {
+                    x = (0.14f + 0.72f * rnd.nextFloat()) * s.w;
+                    y = (0.14f + 0.62f * rnd.nextFloat()) * s.h;
+                }
+                float rr = (1.1f + 1.5f * rnd.nextFloat()) * u;
+                float a = 0.50f + 0.40f * rnd.nextFloat();
+                if (s.thumb) {
+                    rr = (3.2f + 2.2f * rnd.nextFloat()) * u;   // 작은 칸에서도 보이게 크고 또렷하게
+                    a = 0.85f + 0.15f * rnd.nextFloat();
+                } else if (y < topBand) {
+                    rr = (0.9f + 0.6f * rnd.nextFloat()) * u;
+                    a = 0.25f + 0.15f * rnd.nextFloat();
+                }
+                if (Math.abs(x - s.catX) < catR + 6 * u && y > catTop - 0.1f * s.catH && y < wb) continue;
+                if (!s.wide && !s.thumb && ((x < 0.24f * s.w && y > 0.74f * wb) || (x > 0.76f * s.w && y > 0.88f * wb))) continue;
+                boolean crowded = false;
+                for (int k = 0; k < made; k++) {
+                    if (dist(x, y, starX[k], starY[k]) < 0.085f * minWH) crowded = true;
+                }
+                if (crowded) continue;
+                if (dist(x, y, px, py) < pr * 2.6f) continue;
+                if (moon && dist(x, y, mx, my) < mr * 2.4f) continue;
+                if (shoot && nearSegment(x, y, sx1, sy1, sx2, sy2, 22 * u)) continue;
+                if (s.thumb && dist(x, y, s.w * 0.5f, s.h * 0.35f) < s.w * 0.14f) continue;
+                starX[made] = x;
+                starY[made] = y;
+                starR[made] = rr;
+                starA[made] = a;
+                twinkle[made] = !s.thumb && y >= topBand && Motion.rand(made, 7) < 0.5f;
+                made++;
+            }
+            n = made;
+
+            if (s.thumb) {
+                sparkles = new float[][]{{s.w * 0.23f, s.h * 0.20f, 18 * u, 0.95f}, {s.w * 0.33f, s.h * 0.50f, 12 * u, 0.9f}};
+            } else if (s.wide) {
+                sparkles = new float[][]{{s.w * 0.27f, wb * 0.20f, 9 * u, 0.9f}, {s.w * 0.065f, wb * 0.64f, 7 * u, 0.85f}};
+            } else {
+                sparkles = new float[][]{{s.w * 0.10f, wb * 0.40f, 10 * u, 0.95f}, {s.w * 0.245f, wb * 0.44f, 6 * u, 0.8f},
+                        {s.w * 0.945f, wb * 0.715f, 8 * u, 0.9f}, {s.w * 0.875f, wb * 0.84f, 6 * u, 0.8f},
+                        {s.w * 0.36f, wb * 0.27f, 5 * u, 0.5f}};
+            }
+        }
+    }
+
+    @Override
     public void draw(Canvas c, Stage s) {
         float wb = s.wallBottom;
         float u = s.u;
-        float catR = 0.45f * s.catH;               // 냥이 바로 뒤 조용한 구역의 반폭
-        float catTop = s.feetY - s.catH;
         float bigR = (s.wide ? 2.5f : 2.3f) * s.w;  // 지평선 원호의 반지름(완만한 곡률)
-        float hy = wb - 0.012f * s.catH;            // 가운데 지평선 높이
+        Sky k = new Sky(s);
+        float hy = k.hy;                            // 가운데 지평선 높이
 
         // ---------- 하늘 ----------
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -64,110 +175,42 @@ public final class SpaceBackdrop extends Backdrop {
         c.drawCircle(s.catX, s.feetY - 0.50f * s.catH, nr, p);
         p.setShader(null);
 
-        // ---------- 천체 자리 ----------
-        float minWH = Math.min(s.w, s.h);
-        float pr = (s.thumb ? 0.135f : s.wide ? 0.06f : 0.07f) * minWH;  // 행성 반지름
-        float px, py;
-        if (s.thumb) {
-            px = s.w * 0.58f;
-            py = wb * 0.34f;
-        } else if (s.wide) {
-            px = s.uiX * 0.84f;
-            py = wb * 0.46f;
-        } else {
-            px = s.w * 0.83f;
-            py = wb * 0.50f;
+        // ---------- 별 점(움직임을 켜면 반짝이는 별은 SpaceMotion 이 그린다) ----------
+        for (int i = 0; i < k.n; i++) {
+            if (s.motion && k.twinkle[i]) continue;
+            star(c, k.starX[i], k.starY[i], k.starR[i], k.starA[i], u);
         }
-        float mx = s.w * 0.20f, my = wb * 0.70f, mr = 0.040f * s.w; // 초승달(세로 화면만)
-        boolean moon = !s.wide && !s.thumb;
-        boolean shoot = !s.wide && !s.thumb;
-        float sx1 = s.w * 0.93f, sy1 = wb * 0.345f, sx2 = s.w * 0.75f, sy2 = wb * 0.415f; // 별똥별 꼬리와 머리
+        // 아래 땅 그림은 처음부터 별 점을 칠한 붓(p)으로 그려 와서 마지막 별 점의 알파가 곱해져 있다. 그 모습 그대로 둔다.
+        if (k.n > 0) p.setColor(alpha(CREAM, k.starA[k.n - 1]));
 
-        // ---------- 별 점 ----------
-        Random rnd = new Random(2611);
-        int want = s.thumb ? 6 : 30;
-        float topBand = 0.30f * wb;      // 위 약 25% UI 칸: 아주 연한 점만
-        float xMax = s.wide ? s.uiX * 1.02f : s.w;
-        int made = 0;
-        float[] sxs = new float[want], sys = new float[want];
-        for (int tries = 0; tries < 900 && made < want; tries++) {
-            float x = (0.03f + 0.94f * rnd.nextFloat()) * xMax;
-            float y = (0.03f + 0.90f * rnd.nextFloat()) * (hy - 10 * u);
-            if (s.thumb) {
-                x = (0.14f + 0.72f * rnd.nextFloat()) * s.w;
-                y = (0.14f + 0.62f * rnd.nextFloat()) * s.h;
-            }
-            float rr = (1.1f + 1.5f * rnd.nextFloat()) * u;
-            float a = 0.50f + 0.40f * rnd.nextFloat();
-            if (s.thumb) {
-                rr = (3.2f + 2.2f * rnd.nextFloat()) * u;   // 작은 칸에서도 보이게 크고 또렷하게
-                a = 0.85f + 0.15f * rnd.nextFloat();
-            } else if (y < topBand) {
-                rr = (0.9f + 0.6f * rnd.nextFloat()) * u;
-                a = 0.25f + 0.15f * rnd.nextFloat();
-            }
-            if (Math.abs(x - s.catX) < catR + 6 * u && y > catTop - 0.1f * s.catH && y < wb) continue;
-            if (!s.wide && !s.thumb && ((x < 0.24f * s.w && y > 0.74f * wb) || (x > 0.76f * s.w && y > 0.88f * wb))) continue;
-            boolean crowded = false;
-            for (int k = 0; k < made; k++) {
-                if (dist(x, y, sxs[k], sys[k]) < 0.085f * minWH) crowded = true;
-            }
-            if (crowded) continue;
-            if (dist(x, y, px, py) < pr * 2.6f) continue;
-            if (moon && dist(x, y, mx, my) < mr * 2.4f) continue;
-            if (shoot && nearSegment(x, y, sx1, sy1, sx2, sy2, 22 * u)) continue;
-            if (s.thumb && dist(x, y, s.w * 0.5f, s.h * 0.35f) < s.w * 0.14f) continue;
-            p.setColor(alpha(CREAM, a));
-            c.drawCircle(x, y, rr, p);
-            if (rr > 2.0f * u) {
-                p.setShader(new RadialGradient(x, y, rr * 3.2f, new int[]{alpha(CREAM, 0.35f * a), alpha(CREAM, 0f)},
-                        new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-                c.drawCircle(x, y, rr * 3.2f, p);
-                p.setShader(null);
-            }
-            sxs[made] = x;
-            sys[made] = y;
-            made++;
+        // ---------- 네 갈래 반짝임(움직임을 켜면 SpaceMotion 이 커졌다 작아지게 그린다) ----------
+        if (!s.motion) {
+            for (float[] q : k.sparkles) sparkle(c, q[0], q[1], q[2], q[3]);
         }
 
-        // ---------- 네 갈래 반짝임 ----------
-        if (s.thumb) {
-            sparkle(c, s.w * 0.23f, s.h * 0.20f, 18 * u, 0.95f);
-            sparkle(c, s.w * 0.33f, s.h * 0.50f, 12 * u, 0.9f);
-        } else if (s.wide) {
-            sparkle(c, s.w * 0.27f, wb * 0.20f, 9 * u, 0.9f);
-            sparkle(c, s.w * 0.065f, wb * 0.64f, 7 * u, 0.85f);
-        } else {
-            sparkle(c, s.w * 0.10f, wb * 0.40f, 10 * u, 0.95f);
-            sparkle(c, s.w * 0.245f, wb * 0.44f, 6 * u, 0.8f);
-            sparkle(c, s.w * 0.945f, wb * 0.715f, 8 * u, 0.9f);
-            sparkle(c, s.w * 0.875f, wb * 0.84f, 6 * u, 0.8f);
-            sparkle(c, s.w * 0.36f, wb * 0.27f, 5 * u, 0.5f);
-        }
-
-        // ---------- 별똥별(오른쪽 위, 알파 0.5) ----------
-        if (shoot) {
+        // ---------- 별똥별(오른쪽 위, 알파 0.5. 움직임을 켜면 가끔 지나가는 별똥별로 바뀐다) ----------
+        if (k.shoot && !s.motion) {
             Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
             sp.setStrokeCap(Paint.Cap.ROUND);
             sp.setStyle(Paint.Style.STROKE);
             sp.setStrokeWidth(2.4f * u);
-            sp.setShader(new LinearGradient(sx1, sy1, sx2, sy2,
+            sp.setShader(new LinearGradient(k.sx1, k.sy1, k.sx2, k.sy2,
                     new int[]{alpha(CREAM, 0f), alpha(CREAM, 0.5f)}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-            c.drawLine(sx1, sy1, sx2, sy2, sp);
+            c.drawLine(k.sx1, k.sy1, k.sx2, k.sy2, sp);
             sp.setShader(null);
             sp.setStyle(Paint.Style.FILL);
-            sp.setShader(new RadialGradient(sx2, sy2, 7 * u,
+            sp.setShader(new RadialGradient(k.sx2, k.sy2, 7 * u,
                     new int[]{alpha(CREAM, 0.7f), alpha(CREAM, 0f)}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-            c.drawCircle(sx2, sy2, 7 * u, sp);
+            c.drawCircle(k.sx2, k.sy2, 7 * u, sp);
         }
 
         // ---------- 초승달 ----------
-        if (moon) {
-            crescent(c, mx, my, mr, u);
+        if (k.moon) {
+            crescent(c, k.mx, k.my, k.mr, u);
         }
 
         // ---------- 고리 행성 ----------
-        ringPlanet(c, px, py, pr, u);
+        ringPlanet(c, k.px, k.py, k.pr, u);
 
         // ---------- 달 표면 땅(위로 볼록한 큰 원호) ----------
         float gcx = s.catX, gcy = hy + bigR;
@@ -280,6 +323,18 @@ public final class SpaceBackdrop extends Backdrop {
         float t = ((x - x1) * vx + (y - y1) * vy) / (vx * vx + vy * vy);
         t = Math.max(0f, Math.min(1f, t));
         return dist(x, y, x1 + vx * t, y1 + vy * t) < d;
+    }
+
+    /** 별 점 하나. 큰 별은 둘레에 옅은 빛무리를 두른다(빛무리 알파는 0.35a 에 칠 색 알파 a 가 한 번 더 곱해진다). */
+    private static void star(Canvas c, float x, float y, float rr, float a, float u) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(alpha(CREAM, a));
+        c.drawCircle(x, y, rr, p);
+        if (rr > 2.0f * u) {
+            p.setShader(new RadialGradient(x, y, rr * 3.2f, new int[]{alpha(CREAM, 0.35f * a), alpha(CREAM, 0f)},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, rr * 3.2f, p);
+        }
     }
 
     /** 가장자리가 부드러운 옅은 얼룩(기울어진 타원 그라디언트) */

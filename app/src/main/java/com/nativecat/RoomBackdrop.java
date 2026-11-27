@@ -15,10 +15,13 @@ import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.Choreographer;
 import android.view.View;
+import android.view.animation.AnimationUtils;
 
 import com.nativecat.backdrop.Backdrop;
 import com.nativecat.backdrop.Backdrops;
+import com.nativecat.backdrop.Motion;
 import com.nativecat.backdrop.Stage;
 
 import java.util.HashMap;
@@ -33,11 +36,14 @@ import java.util.concurrent.Executors;
  *   화면 크기 Bitmap 한 장에 그려 두고 붙인다. 처음에는 배경의 바탕색을 칠해 두고, 다 되면 살짝 밝아지며 나온다.
  * - 뒷벽과 바닥이 만나는 선은 냥이 발에 맞춘다(Stage). 냥이 칸이 움직이면(말풍선이 세 줄이 되는 것처럼 드문 경우) 다시 그린다.
  * - 상점 칸의 작은 그림(thumb)도 같은 배경 코드로 그린다.
+ * - 배경 움직임(설정, 기본 켜짐)이 켜져 있으면 내리는 눈, 날리는 꽃잎, 반짝이는 별(Motion)을 그림 위에 화면 주기마다 다시 그린다.
+ *   그때 그림은 움직이는 것을 빼고 그린다. 화면이 안 보이면 멈추고, 화면이 초당 90, 120장이어도 60장까지만 그린다.
  */
 public class RoomBackdrop extends Drawable {
 
     private static final String TAG = "RoomBackdrop";
     private static final long FADE_MILLIS = 220;
+    private static final long FRAME_MILLIS = 15; // 움직임을 다시 그리는 가장 짧은 간격(초당 60장까지)
 
     private static final ExecutorService RENDER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "backdrop");
@@ -54,6 +60,7 @@ public class RoomBackdrop extends Drawable {
     };
     private static final Map<String, Bitmap> THUMBS = new HashMap<>();
     private static Spot lastSpot; // 냥이 방이 마지막으로 쓴 자리(상점에서 고르면 미리 그려 둔다)
+    private static boolean lastMotion; // 냥이 방이 마지막으로 쓴 배경 움직임 설정
 
     /** 냥이 방 화면에서 배경을 그릴 자리: 크기와 냥이 위치(px) */
     private static final class Spot {
@@ -71,26 +78,45 @@ public class RoomBackdrop extends Drawable {
             this.density = density;
         }
 
-        String key(String theme) {
+        String key(String theme, boolean motion) {
             return theme + "|" + w + "x" + h + "|" + Math.round(catX) + "," + Math.round(feetY) + "," + Math.round(catH)
-                    + (wide ? "|wide" : "");
+                    + (wide ? "|wide" : "") + (motion ? "|motion" : "");
         }
 
-        Stage stage() {
-            return new Stage(w, h, density, catX, feetY, catH, wide, false);
+        Stage stage(boolean motion) {
+            return new Stage(w, h, density, catX, feetY, catH, wide, false, motion);
         }
     }
 
     private final float density;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private String theme = Backdrops.DEFAULT;
+    private boolean motionOn;   // 배경 움직임(설정)
     private Spot spot;          // 지금 화면의 자리
     private Bitmap image;       // 붙이고 있는 그림
     private String imageTheme;
+    private Motion motion;      // 붙이고 있는 그림 위에 그리는 움직임 층(없으면 null)
     private Bitmap fadeFrom;    // 밝아지며 바뀌는 동안 아래에 둘 옛 그림(없으면 바탕색)
+    private Motion fadeMotion;  // 옛 그림의 움직임 층(밝아지는 동안 옅어진다)
     private int fadeFromColor;
     private long fadeStart;
     private String pendingKey;
+    private boolean framePosted;
+    private long lastFrameMillis; // 움직임을 마지막으로 그린 화면 주기 시각
+
+    // 다음 화면 주기에 움직임을 다시 그린다. 지난번에 그린 지 FRAME_MILLIS 가 안 됐으면 한 주기 더 기다린다.
+    private final Choreographer.FrameCallback nextFrame = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            framePosted = false;
+            if (motion == null || !isVisible()) return;
+            if (frameTimeNanos / 1_000_000L - lastFrameMillis < FRAME_MILLIS) {
+                postFrame();
+            } else {
+                invalidateSelf();
+            }
+        }
+    };
 
     public RoomBackdrop(Context context) {
         density = context.getResources().getDisplayMetrics().density;
@@ -100,10 +126,13 @@ public class RoomBackdrop extends Drawable {
         return Backdrops.get(theme);
     }
 
-    /** 배경을 바꾼다(상점에서 고른 id) */
-    public void setTheme(String id) {
-        if (id == null || id.equals(theme)) return;
+    /** 배경(상점에서 고른 id)과 배경 움직임(설정)을 정한다 */
+    public void setTheme(String id, boolean moving) {
+        if (id == null) id = Backdrops.DEFAULT;
+        lastMotion = moving;
+        if (id.equals(theme) && moving == motionOn) return;
         theme = id;
+        motionOn = moving;
         request();
         invalidateSelf();
     }
@@ -125,7 +154,7 @@ public class RoomBackdrop extends Drawable {
         if (v != root) return; // root 안에 없는 뷰
         Spot next = new Spot(root.getWidth(), root.getHeight(), x + cat.getWidth() / 2f,
                 y + cat.getHeight() * 0.94f, cat.getHeight(), wide, density);
-        if (spot != null && spot.key("").equals(next.key(""))) return;
+        if (spot != null && spot.key("", false).equals(next.key("", false))) return;
         spot = next;
         lastSpot = next;
         Log.i(TAG, "자리 " + next.w + "x" + next.h + " catX " + next.catX + " feetY " + next.feetY + " catH " + next.catH
@@ -135,11 +164,12 @@ public class RoomBackdrop extends Drawable {
 
     private void request() {
         if (spot == null) return;
-        String key = spot.key(theme);
+        boolean moving = motionOn && Backdrops.get(theme).moves();
+        String key = spot.key(theme, moving);
         Bitmap hit = CACHE.get(key);
         if (hit != null) {
             pendingKey = null;
-            show(hit, theme);
+            show(hit, theme, spot, moving);
             return;
         }
         if (key.equals(pendingKey)) return;
@@ -147,12 +177,12 @@ public class RoomBackdrop extends Drawable {
         Spot at = spot;
         String th = theme;
         RENDER.execute(() -> {
-            Bitmap bm = render(th, at);
+            Bitmap bm = render(th, at, moving);
             MAIN.post(() -> {
                 if (bm != null) CACHE.put(key, bm);
                 if (!key.equals(pendingKey)) return; // 그 사이에 다른 그림을 부탁했다
                 pendingKey = null;
-                if (bm != null) show(bm, th);
+                if (bm != null) show(bm, th, at, moving);
             });
         });
     }
@@ -161,22 +191,24 @@ public class RoomBackdrop extends Drawable {
     public static void prerender(String theme) {
         Spot at = lastSpot;
         if (at == null || theme == null) return;
-        String key = at.key(theme);
+        boolean moving = lastMotion && Backdrops.get(theme).moves();
+        String key = at.key(theme, moving);
         if (CACHE.containsKey(key)) return;
         RENDER.execute(() -> {
-            Bitmap bm = render(theme, at);
+            Bitmap bm = render(theme, at, moving);
             if (bm != null) MAIN.post(() -> CACHE.put(key, bm));
         });
     }
 
-    // 백그라운드 스레드에서 그린다. 실패하면 null(바탕색만 칠해 둔다).
-    private static Bitmap render(String theme, Spot at) {
+    // 백그라운드 스레드에서 그린다. 실패하면 null(바탕색만 칠해 둔다). moving 이면 움직임 층이 그릴 것은 뺀다.
+    private static Bitmap render(String theme, Spot at, boolean moving) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
         long start = SystemClock.uptimeMillis();
         try {
             Bitmap bm = Bitmap.createBitmap(at.w, at.h, Bitmap.Config.ARGB_8888);
-            Backdrops.get(theme).draw(new Canvas(bm), at.stage());
-            Log.i(TAG, theme + " " + at.w + "x" + at.h + " " + (SystemClock.uptimeMillis() - start) + "ms");
+            Backdrops.get(theme).draw(new Canvas(bm), at.stage(moving));
+            Log.i(TAG, theme + " " + at.w + "x" + at.h + (moving ? " 움직임" : "") + " "
+                    + (SystemClock.uptimeMillis() - start) + "ms");
             return bm;
         } catch (RuntimeException | OutOfMemoryError e) {
             Log.e(TAG, "배경을 그리지 못함: " + theme, e);
@@ -184,16 +216,26 @@ public class RoomBackdrop extends Drawable {
         }
     }
 
-    private void show(Bitmap bm, String th) {
+    private void show(Bitmap bm, String th, Spot at, boolean moving) {
         if (bm == image) return;
+        Motion next = null;
+        if (moving) {
+            try {
+                next = Backdrops.get(th).motion(at.stage(true));
+            } catch (RuntimeException e) {
+                Log.e(TAG, "움직임 층을 만들지 못함: " + th, e);
+            }
+        }
         // 처음 나올 때와 배경이 바뀔 때만 밝아지며 바뀐다(같은 배경을 냥이 자리에 맞춰 다시 그린 것은 바로 바꾼다)
         if (!th.equals(imageTheme)) {
             fadeFrom = image;
+            fadeMotion = motion;
             fadeFromColor = Backdrops.get(th).baseColor();
             fadeStart = SystemClock.uptimeMillis();
         }
         image = bm;
         imageTheme = th;
+        motion = next;
         invalidateSelf();
     }
 
@@ -204,23 +246,63 @@ public class RoomBackdrop extends Drawable {
             canvas.drawColor(Backdrops.get(theme).baseColor());
             return;
         }
+        long frameMillis = AnimationUtils.currentAnimationTimeMillis(); // 이번 화면 주기 시각(움직임의 시계)
+        double clock = frameMillis / 1000.0;
         // 배경을 바꿔 새 그림을 그리는 동안은 옛 그림을 그대로 두었다가, 다 되면 밝아지며 바꾼다
         float t = fadeStart == 0 ? 1f : (SystemClock.uptimeMillis() - fadeStart) / (float) FADE_MILLIS;
         if (t < 1f) {
+            t = Math.max(0f, t);
             if (fadeFrom != null) {
                 paint.setAlpha(255);
                 canvas.drawBitmap(fadeFrom, b.left, b.top, paint);
             } else {
                 canvas.drawColor(fadeFromColor);
             }
-            paint.setAlpha(Math.round(255 * Math.max(0f, t)));
+            fadeMotion = drawMotion(canvas, b, fadeMotion, clock, 1f - t);
+            paint.setAlpha(Math.round(255 * t));
             invalidateSelf();
         } else {
             fadeStart = 0;
             fadeFrom = null;
+            fadeMotion = null;
             paint.setAlpha(255);
         }
         canvas.drawBitmap(image, b.left, b.top, paint);
+        if (motion != null) {
+            motion = drawMotion(canvas, b, motion, clock, Math.min(1f, t));
+            lastFrameMillis = frameMillis;
+            if (isVisible()) postFrame();
+        }
+    }
+
+    // 움직임 층을 그린다. 그리다 오류가 나면 기록하고 null 을 돌려줘 그만 그린다(멈춘 그림은 그대로 둔다).
+    private static Motion drawMotion(Canvas canvas, Rect b, Motion m, double clock, float alpha) {
+        if (m == null || alpha <= 0f) return m;
+        int save = canvas.save();
+        canvas.translate(b.left, b.top);
+        try {
+            m.draw(canvas, clock, alpha);
+            return m;
+        } catch (RuntimeException e) {
+            Log.e(TAG, "움직임을 그리지 못함", e);
+            return null;
+        } finally {
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private void postFrame() {
+        if (framePosted) return;
+        framePosted = true;
+        Choreographer.getInstance().postFrameCallback(nextFrame);
+    }
+
+    // 냥이 방이 다른 화면에 가려지면 움직임은 저절로 멈춘다(그리지 않으니 다음 주기를 부탁하지 않는다). 다시 보이면 이어서 그린다.
+    @Override
+    public boolean setVisible(boolean visible, boolean restart) {
+        boolean changed = super.setVisible(visible, restart);
+        if (changed && visible) invalidateSelf();
+        return changed;
     }
 
     @Override

@@ -15,6 +15,7 @@ import java.util.Random;
  * 위가 진한 맑은 하늘색에서 지평선 쪽으로 밝아지는 하늘, 라벤더빛 먼 언덕과 연한 가까운 언덕(윗선이 밝게 빛남), 밝은 눈밭으로 나눈다.
  * 오른쪽 언덕 위에 노란 창이 켜진 오두막과 눈 덮인 침엽수, 왼쪽 가장자리에 액자 같은 큰 침엽수를 두고 눈송이를 세 크기로 흩뿌린다.
  * 냥이 바로 뒤는 언덕을 낮춰 조용하게 두고, 위치는 모두 wallBottom 과 catH 에서 정한다.
+ * 냥이 방에서 배경 움직임을 켜면 눈송이는 빼고 그리고, 내리는 눈은 SnowMotion 이 그린다.
  */
 public final class SnowBackdrop extends Backdrop {
 
@@ -28,12 +29,23 @@ public final class SnowBackdrop extends Backdrop {
             PINE = 0xFF7FA3B3, TRUNK = 0xFF8E7F7B, FOG = 0xFFDCE6F3,
             WALL_LIT = 0xFFDAB9A3, WALL_SHD = 0xFFB4927E, DOOR = 0xFF9A7563, ROOF_UNDER = 0xFF8F7466,
             ROOF_SNOW = 0xFFFBFDFF, ROOF_SH = 0xFFD3DFF0,
-            WINDOW = 0xFFFFC95E, WINDOW_HI = 0xFFFFE29B, WINDOW_LO = 0xFFFFB444,
-            FLAKE_SH = 0xFF8FA9CF, WHITE = 0xFFFFFFFF;
+            WINDOW = 0xFFFFC95E, WINDOW_HI = 0xFFFFE29B, WINDOW_LO = 0xFFFFB444;
+    // 눈송이 그늘과 흰색은 내리는 눈(SnowMotion)도 쓴다
+    static final int FLAKE_SH = 0xFF8FA9CF, WHITE = 0xFFFFFFFF;
 
     @Override
     public int baseColor() {
         return 0xFFCFDFF0;
+    }
+
+    @Override
+    public boolean moves() {
+        return true;
+    }
+
+    @Override
+    public Motion motion(Stage s) {
+        return new SnowMotion(s);
     }
 
     // ---------------- 능선 ----------------
@@ -204,7 +216,7 @@ public final class SnowBackdrop extends Backdrop {
             drawSparkles(c, s);
         }
 
-        drawFlakes(c, s);
+        if (!s.motion) drawFlakes(c, s);
     }
 
     /** 능선의 밝은 윗선: 가는 갈색 윤곽 한 줄과 그 안쪽 눈빛 띠 */

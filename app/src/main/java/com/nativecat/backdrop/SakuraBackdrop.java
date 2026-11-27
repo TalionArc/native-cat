@@ -17,6 +17,7 @@ import java.util.Random;
  * 하늘색 하늘과 연두 언덕 두 겹, 왼쪽 먼 곳의 작은 벽돌 건물, 냥이가 선 잔디 땅과 크림 흙길을 그린다.
  * 분홍(벚꽃 구름, 가지, 꽃잎)은 위쪽 모서리로 몰고 가운데는 연두와 하늘색으로 조용하게 비워 냥이 리본, 볼과 섞이지 않게 한다.
  * 가로 화면은 소품을 왼쪽 반에 모으고, 상점 작은 그림은 꽃구름 하나, 언덕 하나, 길, 꽃잎 5장만 남긴다.
+ * 냥이 방에서 배경 움직임을 켜면 하늘에 떠 있는 꽃잎은 빼고 그리고, 날리는 꽃잎은 SakuraMotion 이 그린다.
  */
 public final class SakuraBackdrop extends Backdrop {
 
@@ -25,14 +26,25 @@ public final class SakuraBackdrop extends Backdrop {
     private static final int BRICK = 0xFFD9C3B8, ROOF = 0xFFC9ADA1, CREAM = 0xFFFFF3DC;
     private static final int GRASS_FAR = 0xFFCFE8BC, GRASS_NEAR = 0xFFBADCA5;
     private static final int PATH = 0xFFF1E4C9, PATH_FRONT = 0xFFE9D8B6;
-    private static final int BLOOM = 0xFFF4C9D6, BLOOM_LIGHT = 0xFFF9DDE5, BLOOM_HI = 0xFFFFF0F4, BLOOM_SH = 0xFFE6B3C4;
-    private static final int TWIG = 0xFFB89A88, PETAL = 0xFFF6C6D3;
+    // 꽃 색과 꽃잎 색은 날리는 꽃잎(SakuraMotion)도 쓴다
+    static final int BLOOM = 0xFFF4C9D6, BLOOM_LIGHT = 0xFFF9DDE5, BLOOM_HI = 0xFFFFF0F4, BLOOM_SH = 0xFFE6B3C4;
+    static final int TWIG = 0xFFB89A88, PETAL = 0xFFF6C6D3;
     private static final int BLADE = 0xFF93C680, BLADE_LIGHT = 0xFFB4DB9F, SHADOW_GREEN = 0xFF86B873;
     private static final int BUSH_LIGHT = 0xFFB4DD9E, BUSH_MID = 0xFF9BCB86, BUSH_DARK = 0xFF82B56F;
 
     @Override
     public int baseColor() {
         return 0xFFE4F0E6;
+    }
+
+    @Override
+    public boolean moves() {
+        return true;
+    }
+
+    @Override
+    public Motion motion(Stage s) {
+        return new SakuraMotion(s);
     }
 
     @Override
@@ -676,7 +688,7 @@ public final class SakuraBackdrop extends Backdrop {
             }
             return;
         }
-        // 하늘 5장(냥이 뒤와 말풍선, 마이크 버튼은 피한다)
+        // 하늘 5장(냥이 뒤와 말풍선, 마이크 버튼은 피한다). 움직임을 켜면 SakuraMotion 이 날리는 꽃잎을 그린다.
         float[][] sky;
         if (s.wide) {
             sky = new float[][]{{0.07f, wb - 0.45f * ch, 0.4f}, {0.10f, wb - 0.17f * ch, 2.0f}, {0.40f, wb - 0.98f * ch, 1.1f},
@@ -686,7 +698,7 @@ public final class SakuraBackdrop extends Backdrop {
                     {0.16f, wb - 0.56f * ch, 1.3f}, {0.27f, wb - 0.4f * ch, 0.1f}};
         }
         float size = ch * 0.021f;
-        for (int i = 0; i < sky.length; i++) {
+        for (int i = 0; i < sky.length && !s.motion; i++) {
             petal(c, sky[i][0] * w, sky[i][1], size * (0.85f + 0.12f * (i % 3)), sky[i][2], 1f);
         }
         // 길과 잔디 9장(바닥에 누워 있어 납작하다)
