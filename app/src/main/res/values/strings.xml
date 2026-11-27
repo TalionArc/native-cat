@@ -30,6 +30,8 @@
     <string name="settings_change">바꾸기</string>
     <string name="settings_voice">냥이 목소리</string>
     <string name="settings_voice_info">영어 단어를 읽어 줘요</string>
+    <string name="settings_voice_f1">여자 목소리</string>
+    <string name="settings_voice_m1">남자 목소리</string>
     <string name="settings_cat3d">3D 냥이</string>
     <string name="settings_cat3d_info">냥이 방 냥이를 3D로 그려요</string>
     <string name="settings_motion">배경 움직임</string>

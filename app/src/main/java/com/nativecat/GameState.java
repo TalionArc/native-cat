@@ -69,6 +69,7 @@ public class GameState {
     public final WrongNote wrongNote = new WrongNote();  // 틀린 단어
     public LocalDate examDate = LocalDate.now().plusDays(30);
     public boolean voiceOn = true;     // 냥이 목소리 (설정)
+    public String voiceSet = CatVoice.SET_F1; // 냥이 목소리 세트: f1 여자, m1 남자 (설정)
     public boolean alarmOn = true;     // 배고픔 알림 (설정). 기본으로 켜 둔다.
     public boolean autoFeedOn = false; // 자동 먹기 (설정). 기본은 꺼짐.
     public boolean autoBuyOn = false;  // 자동 먹기 때 봉지가 비면 코인으로 사 먹기 (설정). 기본은 꺼짐.
@@ -409,6 +410,12 @@ public class GameState {
         save();
     }
 
+    /** 냥이 목소리 세트(CatVoice.SET_F1, SET_M1). 모르는 값이면 여자 목소리로 둔다. */
+    public synchronized void setVoiceSet(String set) {
+        voiceSet = CatVoice.SET_M1.equals(set) ? CatVoice.SET_M1 : CatVoice.SET_F1;
+        save();
+    }
+
     public synchronized void setAlarmOn(boolean on) {
         alarmOn = on;
         save();
@@ -477,6 +484,7 @@ public class GameState {
                 .putInt("learnedBeforeToday", learnedBeforeToday)
                 .putInt("bestStage", bestStage)
                 .putBoolean("voiceOn", voiceOn)
+                .putString("voiceSet", voiceSet)
                 .putBoolean("alarmOn", alarmOn)
                 .putBoolean("cat3dOn", cat3dOn)
                 .putBoolean("backdropMotion", backdropMotionOn)
@@ -496,6 +504,7 @@ public class GameState {
         learnedBeforeToday = prefs.getInt("learnedBeforeToday", 0);
         bestStage = prefs.getInt("bestStage", 0);
         voiceOn = prefs.getBoolean("voiceOn", true);
+        voiceSet = CatVoice.SET_M1.equals(prefs.getString("voiceSet", "")) ? CatVoice.SET_M1 : CatVoice.SET_F1;
         cat3dOn = prefs.getBoolean("cat3dOn", true);
         backdropMotionOn = prefs.getBoolean("backdropMotion", true);
         // 코인이 생기기 전에 저장한 것이면 배부름, 코인, 사료는 처음 값 그대로 둔다.
