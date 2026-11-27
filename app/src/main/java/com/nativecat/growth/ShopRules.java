@@ -27,7 +27,10 @@ public class ShopRules {
      * 예: (20, 10) → 10, (10, 10) → 0, (9, 10) → 9
      */
     public static int pay(int coins, int price) {
-        // TODO(C-10): canBuy 를 불러 확인한 뒤 뺀다. 지금은 가짜로 코인이 줄지 않는다.
+        if (canBuy(coins, price)) {
+            return coins - price;
+        }
         return coins;
+
     }
 }
