@@ -17,13 +17,14 @@ import java.time.YearMonth;
  *
  * 퀴즈를 다 푼 날 칸마다 분홍 젤리 발자국이 찍혀 있다. 발자국은 젤리 도장(StampView)과 같은 모양이고,
  * 날짜마다 정한 각도로 조금씩 비뚤게 찍힌다(손으로 찍은 것처럼, 열 때마다 바뀌지 않게).
- * 일요일부터 한 주씩 줄을 바꾸고, 오늘 칸은 복숭아색 테두리, 시험 날 칸에는 "시험"을 적는다.
+ * 일요일부터 한 주씩 줄을 바꾼다. 칸은 크림색(창 바탕이 흰색이라), 오늘 칸은 복숭아색 테두리,
+ * 시험 날 칸은 연한 분홍에 "시험"을 적는다. 오늘 뒤의 날은 흐리게 둔다.
  * 달마다 줄 수(4~6)가 달라도 높이는 여섯 줄로 잡아서 달을 넘겨도 창 크기가 그대로다.
  */
 public class StampBoardView extends View {
 
     private static final int INK = 0xFF4A3B32, PEACH = 0xFFFFB38A, SUN = 0xFFD9695F, SAT = 0xFF5F86C0;
-    private static final int CELL = 0xFFFFFFFF;
+    private static final int CELL = 0xFFFFF1E2, EXAM_CELL = 0xFFFFE3DF;
     private static final String[] WEEK = {"일", "월", "화", "수", "목", "금", "토"};
     private static final int ROWS = 6;
 
@@ -94,7 +95,7 @@ public class StampBoardView extends View {
             rect.set(x0 + gap, y0 + gap, x0 + cellW - gap, y0 + cellH - gap);
             boolean future = date.isAfter(today);
 
-            fill.setColor(withAlpha(CELL, future ? 0.45f : 0.9f));
+            fill.setColor(withAlpha(date.equals(exam) ? EXAM_CELL : CELL, future ? 0.55f : 1f));
             canvas.drawRoundRect(rect, radius, radius, fill);
 
             if (stamps.has(date)) drawStamp(canvas, rect, date);

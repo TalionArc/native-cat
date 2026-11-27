@@ -13,7 +13,7 @@ import java.time.YearMonth;
 
 /**
  * 냥이 방 메뉴의 "출석 도장판" 창. 담당: 팀원 A (C 제안 ①)
- * 이번 달 달력(StampBoardView)과 그 달 도장 수, 이어진 날 수를 보여 준다.
+ * 이번 달 달력(StampBoardView)과 그 달 도장 수, 이어진 날 수를 보여 준다(앞으로 올 달은 시험 날).
  * 화살표로 처음 도장을 찍은 달부터 이번 달(시험 날이 뒤면 시험 달)까지 넘겨 본다.
  */
 final class StampBoardDialog {
@@ -43,7 +43,7 @@ final class StampBoardDialog {
             YearMonth m = shown[0];
             textMonth.setText(m.getYear() + "년 " + m.getMonthValue() + "월");
             board.show(m, stamps, today, exam);
-            textCount.setText(countText(stamps, m, today));
+            textCount.setText(countText(stamps, m, today, exam, state.daysLeft()));
             boolean hasPrev = m.isAfter(min), hasNext = m.isBefore(max);
             prev.setEnabled(hasPrev);
             prev.setAlpha(hasPrev ? 1f : 0.25f);
@@ -67,8 +67,12 @@ final class StampBoardDialog {
                 .show();
     }
 
-    // 아래 줄: 아직 하나도 없으면 찍는 법, 있으면 그 달 도장 수(이번 달이면 이어진 날 수도)
-    static String countText(StampBook stamps, YearMonth month, LocalDate today) {
+    // 아래 줄: 앞으로 올 달이면 시험 날, 아직 하나도 없으면 찍는 법, 있으면 그 달 도장 수(이번 달이면 이어진 날 수도)
+    static String countText(StampBook stamps, YearMonth month, LocalDate today, LocalDate exam, int daysLeft) {
+        if (month.isAfter(YearMonth.from(today))) {
+            String dday = daysLeft > 0 ? "D-" + daysLeft : daysLeft == 0 ? "D-day" : "시험 끝";
+            return exam.getMonthValue() + "월 " + exam.getDayOfMonth() + "일 시험 (" + dday + ")";
+        }
         if (stamps.total() == 0) return "퀴즈를 다 풀면 오늘 칸에 도장이 찍혀요";
         String text = month.getMonthValue() + "월 도장 " + stamps.countIn(month) + "개";
         if (month.equals(YearMonth.from(today))) {
