@@ -3,6 +3,7 @@ package com.nativecat;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.nativecat.backdrop.Backdrops;
 import com.nativecat.growth.AutoFeedHint;
 import com.nativecat.growth.Fullness;
 import com.nativecat.growth.GrowthRules;
@@ -74,6 +75,7 @@ public class GameState {
     public boolean cat3dOn = true;     // 냥이 방의 3D 냥이 (설정). 폰이 3D 를 못 그리면 저절로 지금 냥이(2D)로 나온다.
     public String wearHead = "";       // 입은 머리 꾸미기 id (없으면 "")
     public String wearNeck = "";       // 입은 목 꾸미기 id
+    private String backdrop = Backdrops.DEFAULT; // 냥이 방에 깐 배경 id
 
     private final SharedPreferences prefs;
     private final Set<String> learned = new HashSet<>(); // 한 번이라도 맞힌 단어(영어)
@@ -287,15 +289,35 @@ public class GameState {
         else items.remove(id);
     }
 
-    /** 상점에서 산다(C-10). 결과는 BOUGHT, NOT_ENOUGH, HAVE_IT. 꾸미기는 사자마자 입는다. */
+    /** 상점에서 산다(C-10). 결과는 BOUGHT, NOT_ENOUGH, HAVE_IT. 꾸미기는 사자마자 입고, 배경은 사자마자 깐다. */
     public synchronized int buy(ShopItem item) {
-        if (item.isKeep() && count(item.gives) > 0) return HAVE_IT;
+        if (owns(item)) return HAVE_IT;
         if (!ShopRules.canBuy(coins, item.price)) return NOT_ENOUGH;
         coins = ShopRules.pay(coins, item.price);
         items.put(item.gives, count(item.gives) + item.amount);
         if (item.isDeco()) putOn(item);
+        if (item.kind == ShopItem.BACKDROP) backdrop = item.id;
         save();
         return BOUGHT;
+    }
+
+    /** 한 번만 사는 물건을 가졌는지. 기본 배경은 처음부터 가진다. */
+    public synchronized boolean owns(ShopItem item) {
+        if (item.kind == ShopItem.BACKDROP && item.id.equals(Backdrops.DEFAULT)) return true;
+        return item.isKeep() && count(item.gives) > 0;
+    }
+
+    /** 냥이 방에 깐 배경 id. 가진 배경이 아니면(저장이 망가졌거나 처음부터 다시) 기본 배경이다. */
+    public synchronized String backdrop() {
+        ShopItem item = ShopItem.find(backdrop);
+        return item != null && item.kind == ShopItem.BACKDROP && owns(item) ? backdrop : Backdrops.DEFAULT;
+    }
+
+    /** 가진 배경을 냥이 방에 깐다 */
+    public synchronized void useBackdrop(ShopItem item) {
+        if (item.kind != ShopItem.BACKDROP || !owns(item)) return;
+        backdrop = item.id;
+        save();
     }
 
     public synchronized boolean isWorn(ShopItem item) {
@@ -436,6 +458,7 @@ public class GameState {
                 .putString("items", ItemSave.toText(items))
                 .putString("wearHead", wearHead)
                 .putString("wearNeck", wearNeck)
+                .putString("backdrop", backdrop)
                 .putBoolean("autoFeedOn", autoFeedOn)
                 .putBoolean("autoBuyOn", autoBuyOn)
                 .putString("lowDays", joinDays(lowDays))
@@ -478,6 +501,7 @@ public class GameState {
         items.putAll(ItemSave.fromText(prefs.getString("items", "")));
         wearHead = prefs.getString("wearHead", "");
         wearNeck = prefs.getString("wearNeck", "");
+        backdrop = prefs.getString("backdrop", Backdrops.DEFAULT);
         autoFeedOn = prefs.getBoolean("autoFeedOn", false);
         autoBuyOn = prefs.getBoolean("autoBuyOn", false);
         lowDays.addAll(parseDays(prefs.getString("lowDays", "")));
