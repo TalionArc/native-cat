@@ -18,9 +18,9 @@ import androidx.core.view.WindowInsetsCompat;
 import com.nativecat.growth.ShopRules;
 
 /**
- * 상점. 사료, 간식, 실뭉치, 꾸미기를 2열 격자(GridView)로 판다. 담당: 팀원 A
+ * 상점. 사료, 간식, 실뭉치, 캣타워, 꾸미기, 냥이 방 배경을 2열 격자(GridView)로 판다. 담당: 팀원 A
  * 살 수 있는지와 사고 남는 코인은 C-10(ShopRules), 가진 것 저장은 C-11, C-12(ItemSave)가 맡는다.
- * 코인이 모자란 물건은 흐리게 보인다. 산 꾸미기는 누를 때마다 입히고 벗긴다.
+ * 코인이 모자란 물건은 흐리게 보인다. 산 꾸미기는 누를 때마다 입히고 벗기고, 가진 배경은 누르면 방에 깐다.
  */
 public class ShopActivity extends AppCompatActivity {
 
@@ -64,12 +64,21 @@ public class ShopActivity extends AppCompatActivity {
     }
 
     private boolean owned(ShopItem item) {
-        return item.isKeep() && state.count(item.gives) > 0;
+        return state.owns(item);
     }
 
     private void tapped(ShopItem item) {
         if (owned(item)) {
-            if (item.isDeco()) {
+            if (item.kind == ShopItem.BACKDROP) {
+                if (item.id.equals(state.backdrop())) {
+                    textSpeech.setText("지금 " + item.name + " 배경이다냥.");
+                } else {
+                    state.useBackdrop(item);
+                    RoomBackdrop.prerender(item.id); // 방에 돌아가면 바로 보이게 미리 그려 둔다
+                    shopCat.cheer();
+                    textSpeech.setText(item.name + " 배경으로 바꿨다냥!");
+                }
+            } else if (item.isDeco()) {
                 state.toggleWear(item);
                 if (state.isWorn(item)) {
                     shopCat.cheer();
@@ -99,6 +108,9 @@ public class ShopActivity extends AppCompatActivity {
                 textSpeech.setText("실뭉치다냥! 방에 놓아 뒀다냥.");
             } else if (item.kind == ShopItem.ROOM) {
                 textSpeech.setText("캣타워다냥! 공부할수록 높아진다냥.");
+            } else if (item.kind == ShopItem.BACKDROP) {
+                RoomBackdrop.prerender(item.id);
+                textSpeech.setText(item.name + " 배경을 깔았다냥!");
             } else {
                 textSpeech.setText(item.name + " 어울리냥?");
             }
@@ -134,7 +146,9 @@ public class ShopActivity extends AppCompatActivity {
             TextView info = view.findViewById(R.id.itemInfo);
             TextView price = view.findViewById(R.id.itemPrice);
 
-            image.setImageDrawable(ItemArt.icon(view.getContext(), item.id, 64));
+            image.setImageDrawable(item.kind == ShopItem.BACKDROP
+                    ? RoomBackdrop.thumb(view.getContext(), item.id, 64)
+                    : ItemArt.icon(view.getContext(), item.id, 64));
             name.setText(item.name);
             if (item.kind == ShopItem.FOOD || item.kind == ShopItem.SNACK) {
                 info.setText(item.info + "\n가진 것 " + state.count(item.gives) + "개");
@@ -146,6 +160,8 @@ public class ShopActivity extends AppCompatActivity {
             if (owned) {
                 price.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null);
                 if (item.isDeco()) price.setText(state.isWorn(item) ? "입는 중" : "가짐, 누르면 입기");
+                else if (item.kind == ShopItem.BACKDROP)
+                    price.setText(item.id.equals(state.backdrop()) ? "깔린 배경" : "가짐, 누르면 깔기");
                 else price.setText("방에 있어요");
             } else {
                 price.setCompoundDrawablesRelativeWithIntrinsicBounds(

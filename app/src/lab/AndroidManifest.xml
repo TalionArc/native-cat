@@ -38,6 +38,15 @@
         <activity
             android:name="com.nativecat.lab.Cat3DActionsActivity"
             android:exported="true" />
+
+        <!-- 배경 시안 미리 보기: adb 로 올린 배경 코드를 그려 PNG 로 남긴다, 배경 자리를 단색으로 칠한 냥이 방 캡처 -->
+        <receiver
+            android:name="com.nativecat.lab.BackdropPreviewReceiver"
+            android:exported="true" />
+
+        <activity
+            android:name="com.nativecat.lab.RoomShotActivity"
+            android:exported="true" />
     </application>
 
 </manifest>
