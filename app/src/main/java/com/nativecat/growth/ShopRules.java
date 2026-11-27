@@ -12,8 +12,14 @@ public class ShopRules {
      * 예: (20, 10) → true, (10, 10) → true, (9, 10) → false, (0, 0) → true, (50, -5) → false
      */
     public static boolean canBuy(int coins, int price) {
-        // TODO(C-10): 위 규칙대로 만든다. 지금은 가짜로 늘 살 수 있다.
-        return true;
+        // 가격이 음수면 잘못된 값이므로 구매할 수 없다.
+        if (price < 0) {
+            return false;
+        }
+
+// 가진 코인이 가격과 같거나 더 많으면 구매할 수 있다.
+        return coins >= price;
+
     }
 
     /**
