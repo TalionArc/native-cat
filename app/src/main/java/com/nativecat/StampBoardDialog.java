@@ -41,7 +41,9 @@ final class StampBoardDialog {
         YearMonth[] shown = {now};
         Runnable update = () -> {
             YearMonth m = shown[0];
-            textMonth.setText(m.getYear() + "년 " + m.getMonthValue() + "월");
+            // 제목 줄을 따로 두지 않고 달 이름과 합친다(가로 화면에서 높이를 아끼려고). 올해가 아니면 해도 적는다.
+            String year = m.getYear() == today.getYear() ? "" : m.getYear() + "년 ";
+            textMonth.setText(year + m.getMonthValue() + "월 출석 도장판");
             board.show(m, stamps, today, exam);
             textCount.setText(countText(stamps, m, today, exam, state.daysLeft()));
             boolean hasPrev = m.isAfter(min), hasNext = m.isBefore(max);
@@ -61,7 +63,6 @@ final class StampBoardDialog {
         update.run();
 
         new AlertDialog.Builder(context)
-                .setTitle(R.string.menu_stamps)
                 .setView(root)
                 .setPositiveButton("닫기", null)
                 .show();
