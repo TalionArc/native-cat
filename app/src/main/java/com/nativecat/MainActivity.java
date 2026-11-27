@@ -8,6 +8,7 @@ import android.app.DatePickerDialog;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Point;
 import android.os.Bundle;
@@ -33,7 +34,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.nativecat.growth.GrowthRules;
 import com.nativecat.word.Word;
@@ -92,6 +95,11 @@ public class MainActivity extends AppCompatActivity {
     private Button buttonEvolveOk;
     private boolean evolving;
 
+    // 배경(상점에서 고른 것). 뒷벽과 바닥이 만나는 선을 냥이 발에 맞춘다.
+    private View root;
+    private RoomBackdrop backdrop;
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener placeBackdrop = this::placeBackdrop;
+
     // 냥이가 반응해서 바꾼 말풍선을 잠시 뒤 원래 대사로 돌려놓는다.
     private final Runnable restoreSpeech = () -> textSpeech.setText(CatLook.speechFor(state.mood(), state.fullness()));
 
@@ -129,6 +137,12 @@ public class MainActivity extends AppCompatActivity {
         groupSnack = findViewById(R.id.groupSnack);
         imageYarn = findViewById(R.id.imageYarn);
         towerView = findViewById(R.id.towerView);
+        towerView.setUse3D(cat instanceof Cat3DView); // 냥이가 3D 면 캣타워도 같은 그림체의 3D 로
+        root = findViewById(R.id.main);
+        backdrop = new RoomBackdrop(this);
+        backdrop.setTheme(state.backdrop(), backdropMoves());
+        root.setBackground(backdrop); // 배경은 상태 표시줄 밑까지 화면 전체에 깐다
+        root.getViewTreeObserver().addOnGlobalLayoutListener(placeBackdrop);
         groupEvolve = findViewById(R.id.groupEvolve);
         evolveView = findViewById(R.id.evolveView);
         evolveCat = Cat3DView.swapIn(findViewById(R.id.evolveCat), state.cat3dOn, this::recreate);
@@ -247,6 +261,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        root.getViewTreeObserver().removeOnGlobalLayoutListener(placeBackdrop);
         evolveView.stop();
         voice.shutdown();
         if (recognizer != null) recognizer.destroy();
@@ -637,7 +652,27 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
+    // 배치가 끝날 때마다 냥이 칸 자리를 배경에 알려 준다(바뀐 게 없으면 배경이 그냥 넘긴다)
+    private void placeBackdrop() {
+        boolean wide = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        backdrop.place(root, catView, wide);
+    }
+
+    // 배경 움직임: 설정에서 켜 두었고, 폰 설정에서 애니메이션을 끄지 않았을 때만
+    private boolean backdropMoves() {
+        return state.backdropMotionOn && ValueAnimator.areAnimatorsEnabled();
+    }
+
+    // 배경이 어두우면 상태 표시줄(위)과 내비게이션 막대(아래)의 글자와 아이콘을 밝게 바꾼다
+    private void applyBackdrop() {
+        backdrop.setTheme(state.backdrop(), backdropMoves());
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), root);
+        bars.setAppearanceLightStatusBars(!backdrop.backdrop().darkTop());
+        bars.setAppearanceLightNavigationBars(!backdrop.backdrop().darkBottom());
+    }
+
     private void refresh() {
+        applyBackdrop();
         int stage = state.shownStage(); // 새 단계는 진화 연출을 본 뒤에 보여 준다
         int mood = state.mood();
         cat.setStage(stage);
@@ -700,7 +735,33 @@ public class MainActivity extends AppCompatActivity {
         textEvolveTitle.setText("어? 냥이 모습이…!");
         textEvolveMessage.setVisibility(View.INVISIBLE);
         buttonEvolveOk.setVisibility(View.INVISIBLE);
+        evolveCat.setStage(from); // 첫 장면부터 옛 모습으로
+        evolveCat.setSilhouette(0);
         groupEvolve.setVisibility(View.VISIBLE);
+        if (!(evolveCat instanceof Cat3DView)) {
+            startEvolution(from, to);
+            return;
+        }
+        // 3D 냥이는 진화 칸이 보여야 GL 준비를 시작해서 첫 장면이 늦게 올라온다. 그동안 칸을 투명하게 두어
+        // 빛살 가운데 냥이 자리가 비어 보이지 않게 하고, 첫 장면이 올라오면(늦어도 0.8초 뒤) 연출을 시작한다.
+        groupEvolve.setAlpha(0f);
+        Runnable begin = new Runnable() {
+            private boolean started;
+
+            @Override
+            public void run() {
+                if (started) return;
+                started = true;
+                groupEvolve.removeCallbacks(this);
+                groupEvolve.setAlpha(1f);
+                startEvolution(from, to);
+            }
+        };
+        ((Cat3DView) evolveCat).whenDrawn(begin);
+        groupEvolve.postDelayed(begin, 800);
+    }
+
+    private void startEvolution(int from, int to) {
         evolveView.play(evolveCat, from, to, new EvolveView.Listener() {
             @Override
             public void onReveal() {

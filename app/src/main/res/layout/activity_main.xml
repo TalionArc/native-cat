@@ -41,18 +41,23 @@
             android:layout_weight="1"
             android:fillViewport="true">
 
+        <!-- 높은 캣타워 꼭대기의 냥이와 오를 때 뛰는 냥이가 방 칸 위로 나가도 잘리지 않게 한다(clipChildren) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
             android:gravity="center_horizontal"
             android:orientation="vertical">
 
-        <!-- 배부름 막대와 가진 코인 -->
+        <!-- 배부름 막대와 가진 코인. 배경 위에서도 읽히게 반투명 판을 깐다 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_panel"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -93,14 +98,22 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/textSpeech"
-            android:layout_width="wrap_content"
+        <!-- 말풍선이 한 줄에서 두 줄로 바뀌어도 아래 냥이가 오르내리지 않게(배경 바닥이 냥이 발에 맞아 있다) 두 줄 높이를 잡아 둔다 -->
+        <FrameLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_bubble"
-            android:padding="14dp"
-            android:textSize="16sp" />
+            android:layout_marginTop="6dp"
+            android:minHeight="76dp">
+
+            <TextView
+                android:id="@+id/textSpeech"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:background="@drawable/bg_bubble"
+                android:padding="14dp"
+                android:textSize="16sp" />
+        </FrameLayout>
 
         <!-- 냥이와 방 물건: 왼쪽 아래 사료 봉지(끌어서 입에 넣는다)와 간식, 오른쪽 아래 실뭉치, 오른쪽 캣타워, 왼쪽 위 따라 말하기 -->
         <FrameLayout
@@ -194,30 +207,41 @@
                 android:src="@drawable/ic_mic" />
         </FrameLayout>
 
-        <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->
-        <TextView
-            android:id="@+id/textStage"
+        <!-- 단계 이름, 진도 막대, 남은 단어. 배경 위에서도 읽히게 반투명 판을 깐다 -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_panel"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="6dp">
 
-        <ProgressBar
-            android:id="@+id/progressStage"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="200dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:progressBackgroundTint="@color/peach_light"
-            android:progressTint="@color/peach" />
+            <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->
+            <TextView
+                android:id="@+id/textStage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="24sp"
+                android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/textNext"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textSize="14sp" />
+            <ProgressBar
+                android:id="@+id/progressStage"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="200dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:progressBackgroundTint="@color/peach_light"
+                android:progressTint="@color/peach" />
+
+            <TextView
+                android:id="@+id/textNext"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         </LinearLayout>
         </ScrollView>

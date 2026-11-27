@@ -44,12 +44,14 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1">
 
-                <!-- 캣타워(상점에서 사면 놓인다). 냥이보다 먼저 그려서 냥이가 앞에 온다 -->
+                <!-- 캣타워(상점에서 사면 놓인다). 냥이보다 먼저 그려서 냥이가 앞에 온다.
+                     위는 D-day 칩이라, 가장 높은 탑 꼭대기에 앉은 냥이도 이 칸 안에 들게 위를 비운다 -->
                 <com.nativecat.CatTowerView
                     android:id="@+id/towerView"
                     android:layout_width="64dp"
                     android:layout_height="match_parent"
                     android:layout_gravity="end"
+                    android:layout_marginTop="64dp"
                     android:contentDescription="@string/tower_description"
                     android:visibility="gone" />
 
@@ -152,11 +154,15 @@
                         android:gravity="center_horizontal"
                         android:orientation="vertical">
 
+                        <!-- 배부름 막대와 가진 코인. 배경 위에서도 읽히게 반투명 판을 깐다 -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:background="@drawable/bg_panel"
                             android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="4dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -201,35 +207,46 @@
                             android:id="@+id/textSpeech"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="6dp"
                             android:background="@drawable/bg_bubble"
                             android:padding="12dp"
                             android:textSize="16sp" />
 
-                        <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->
-                        <TextView
-                            android:id="@+id/textStage"
+                        <!-- 단계 이름, 진도 막대, 남은 단어. 배경 위에서도 읽히게 반투명 판을 깐다 -->
+                        <LinearLayout
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-
-                        <ProgressBar
-                            android:id="@+id/progressStage"
-                            style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="200dp"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:progressBackgroundTint="@color/peach_light"
-                            android:progressTint="@color/peach" />
+                            android:background="@drawable/bg_panel"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="20dp"
+                            android:paddingVertical="4dp">
 
-                        <TextView
-                            android:id="@+id/textNext"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textSize="14sp" />
+                            <!-- 길게 누르면 시연용으로 다음 단계까지 외운 것으로 친다 -->
+                            <TextView
+                                android:id="@+id/textStage"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <ProgressBar
+                                android:id="@+id/progressStage"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="200dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:progressBackgroundTint="@color/peach_light"
+                                android:progressTint="@color/peach" />
+
+                            <TextView
+                                android:id="@+id/textNext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textSize="14sp" />
+                        </LinearLayout>
                     </LinearLayout>
                 </ScrollView>
 

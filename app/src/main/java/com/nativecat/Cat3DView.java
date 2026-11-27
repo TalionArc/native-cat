@@ -202,6 +202,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     private boolean watching;
     private float watchOpen;
     private float run, listen, puff;
+    private int runFacing = -1; // 달리는 쪽(1 오른쪽, -1 왼쪽). 바람 줄은 그 반대쪽에 그린다
     private float groomStart = -1f, puzzleUntil = -1f, startleStart = -1f, rollStart = -1f, yarnStart = -1f;
     private int rollDir = 1, puzzleSide = 1;
     private float tailPhase;
@@ -619,6 +620,20 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
 
     @Override
     public void onSurfaceTextureUpdated(SurfaceTexture texture) {
+        Runnable r = afterDraw;
+        if (r == null) return;
+        afterDraw = null;
+        post(r); // 그리는 도중에 불리므로, 화면을 바꾸는 일은 이번 그리기가 끝난 뒤에 한다
+    }
+
+    private Runnable afterDraw; // 다음 장면이 화면에 올라오면 한 번 부를 것(UI 스레드)
+
+    /**
+     * 다음 장면이 화면에 올라오면 r 을 한 번 부른다(UI 스레드). 숨겨 두었던 3D 냥이는 보여야 GL 준비를 시작하므로,
+     * 처음 보여 줄 때 냥이 자리가 비어 보이지 않게 쓴다(진화 연출).
+     */
+    public void whenDrawn(Runnable r) {
+        afterDraw = r;
     }
 
     /** GL 스레드 하나. 화면 주기(Choreographer)마다 한 장씩 그린다. */
@@ -883,6 +898,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         time += dt;
         boolean running = runningV, listening = listeningV, whee = wheeV, talking = talkingV;
         int facing = facingV;
+        runFacing = facing;
 
         if (groomStart >= 0 && time - groomStart > GROOM_TIME) groomStart = -1f;
         if (startleStart >= 0 && time - startleStart > STARTLE_TIME) startleStart = -1f;
@@ -1238,6 +1254,25 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         float headY = drawHead(cat, headDy);
         drawPaws(cat, headY);
         drawJoy(root);
+        if (run > 0.05f && silhouette == 0) drawWind(root); // 반투명이라 맨 나중에
+    }
+
+    // 달릴 때 몸 뒤쪽(달리는 쪽의 반대)에 바람 줄 세 개가 흘러가며 옅어진다. CatView.drawSpeedLines 와 같은 자리, 같은 진하기.
+    // 화면 기준 가로줄이고, 몸에 가리는 데는 가린다(깊이는 보되 쓰지 않는다).
+    private void drawWind(float[] root) {
+        float flow = (time * 3f) % 1f;
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA); // 미리 곱한 알파
+        GLES20.glDepthMask(false);
+        for (int k = 0; k < 3; k++) {
+            float t = (flow + k / 3f) % 1f;
+            float x = 0.64f + 0.24f * t, y = 0.74f - 0.2f * k; // 그림 좌표로 줄 가운데 (82 + 12t, 58 + 10k)
+            GLES20.glUniform1f(uAlpha, 0.5f * run * (1f - t));
+            ellipsoid(root, -runFacing * x, y, 0.05f, 0.08f, 0.012f, 0.012f, LINE, false, 0f);
+        }
+        GLES20.glUniform1f(uAlpha, 1f);
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
     }
 
     private void drawTail(float[] torso) {
@@ -1859,7 +1894,8 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         return (c & 0xFF) / 255f;
     }
 
-    private static int buildProgram() {
+    // 3D 캣타워 그림(Tower3D)도 같은 셰이더로 그린다
+    static int buildProgram() {
         int vs = compile(GLES20.GL_VERTEX_SHADER, VERTEX), fs = compile(GLES20.GL_FRAGMENT_SHADER, FRAGMENT);
         int p = GLES20.glCreateProgram();
         GLES20.glAttachShader(p, vs);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 상점. 사료, 간식, 실뭉치, 꾸미기를 판다. 담당: 팀원 A -->
+<!-- 상점. 사료, 간식, 실뭉치, 캣타워, 꾸미기, 냥이 방 배경을 판다. 담당: 팀원 A -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/shop"
     android:layout_width="match_parent"
