@@ -8,6 +8,7 @@ import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 
+import java.util.Arrays;
 import java.util.Random;
 
 /**
@@ -15,6 +16,7 @@ import java.util.Random;
  * 위에서부터 하늘(왼쪽 위 해 번짐, 구름 둘), 연한 청록 바다 띠(흰 물결, 오른쪽 요트), 해안선 거품, 노란 모래로 나눈다.
  * 소품은 반원 파라솔(모든 화면), 야자나무(가로 화면 왼쪽), 조개 둘(모래)이고, 냥이 바로 뒤 바다는 물결을 줄여 조용하게 둔다.
  * 위치는 모두 wallBottom(해안선)과 catH 에서 정해서 위아래 여백이 늘어도 같은 그림이 된다.
+ * 냥이 방에서 배경 움직임을 켜면 흰 물결, 해안선 거품 줄, 요트, 파라솔, 야자나무는 빼고 그리고 BeachMotion 이 그린다.
  */
 public final class BeachBackdrop extends Backdrop {
 
@@ -25,9 +27,10 @@ public final class BeachBackdrop extends Backdrop {
     private static final int MINT = 0xFF9EDFC8, CREAM = 0xFFFFF6E9, POLE = 0xFFDCC5A2;
     private static final int PINK = 0xFFF7C6D0, SHELL_CREAM = 0xFFFFF1DC;
     private static final int LEAF = 0xFFA9D3B0, TRUNK = 0xFFB89A88;
-    private static final int SUN = 0xFFFFF6C8, WHITE = 0xFFFFFFFF, FOAM = 0xFFFFFEFA;
+    private static final int SUN = 0xFFFFF6C8;
+    static final int WHITE = 0xFFFFFFFF, FOAM = 0xFFFFFEFA;   // 물결과 거품 색(BeachMotion 도 쓴다)
 
-    private interface Curve {
+    interface Curve {
         float y(float x);
     }
 
@@ -37,17 +40,87 @@ public final class BeachBackdrop extends Backdrop {
     }
 
     @Override
+    public boolean moves() {
+        return true;
+    }
+
+    @Override
+    public Motion motion(Stage s) {
+        return new BeachMotion(s);
+    }
+
+    /**
+     * 바다와 해안선 자리: 해안선 곡선, 흰 물결 세 줄과 거품 곡선의 모양과 끊어 그릴 조각.
+     * 멈춘 그림(draw)과 움직임 층(BeachMotion)이 같은 자리에 그리도록 여기서 한 번에 정한다.
+     * 조각 길이와 틈은 고정 씨앗 난수(7)를 물결 세 줄, 거품 둘째 줄 차례로 쓰고, 이어지는 모래 무늬는 rnd 를 이어 쓴다.
+     */
+    static final class Sea {
+        final float u, w, cH, wb, catX, seaH, horizon, amp, step;
+        final boolean calmOn;
+        final float[] rowY = new float[3], rowWl = new float[3], rowAmp = new float[3], rowPh = new float[3],
+                rowWidth = new float[3];
+        final float[][] rowSpans = new float[3][];
+        final float[] foamBSpans;
+        final Random rnd;
+
+        Sea(Stage s) {
+            u = s.u;
+            w = s.w;
+            cH = s.catH;
+            wb = s.wallBottom;
+            catX = s.catX;
+            calmOn = !s.thumb;
+            seaH = cH * (s.thumb ? 0.36f : 0.40f);
+            horizon = wb - seaH;
+            amp = cH * 0.018f;
+            step = Math.max(6f * u, w / 140f);
+            rnd = new Random(7);
+            float[] depth = {0.24f, 0.54f, 0.82f};
+            for (int i = 0; i < 3; i++) {
+                float sc = 0.55f + 0.45f * depth[i];
+                rowY[i] = horizon + depth[i] * seaH;
+                rowWl[i] = cH * 0.24f * sc;
+                rowAmp[i] = cH * 0.012f * sc;
+                rowPh[i] = i * 1.7f;
+                rowWidth[i] = (1.2f + 0.9f * depth[i]) * u;
+                rowSpans[i] = spans(-cH * 0.1f, w + cH * 0.1f, cH * 0.5f * sc, cH * 0.30f * sc, rnd);
+            }
+            foamBSpans = spans(-step, w + step, cH * 0.55f, cH * 0.13f, rnd);
+        }
+
+        /** 해안선 곡선(완만하게 출렁인다) */
+        float shore(float x) {
+            return wb + amp * (0.6f * (float) Math.sin(x / w * 6.2832f * 1.3f + 0.6f)
+                    + 0.4f * (float) Math.sin(x / w * 6.2832f * 2.9f + 1.9f));
+        }
+
+        /** i 번째 흰 물결 줄 */
+        float row(int i, float x) {
+            return rowY[i] + rowAmp[i] * (float) Math.sin(6.2832f * x / rowWl[i] + rowPh[i]);
+        }
+
+        /** 해안선 바로 위 거품 줄 */
+        float foamA(float x) {
+            return shore(x) - 1.2f * u + 0.005f * cH * (float) Math.sin(x / (9f * u));
+        }
+
+        /** 물 쪽 거품 둘째 줄 */
+        float foamB(float x) {
+            return shore(x) - 0.07f * cH + 0.006f * cH * (float) Math.sin(x / w * 6.2832f * 3.3f + 2.2f);
+        }
+    }
+
+    @Override
     public void draw(Canvas c, Stage s) {
         final float u = s.u, w = s.w, h = s.h, cH = s.catH, wb = s.wallBottom;
         final boolean calmOn = !s.thumb;
-        final float seaH = cH * (s.thumb ? 0.36f : 0.40f);
-        final float horizon = wb - seaH;
-        final float amp = cH * 0.018f;
-        final float step = Math.max(6f * u, w / 140f);
+        final Sea k = new Sea(s);
+        final float horizon = k.horizon;
+        final float amp = k.amp;
+        final float step = k.step;
 
         // 해안선 곡선(완만하게 출렁인다)
-        final Curve shore = x -> wb + amp * (0.6f * (float) Math.sin(x / w * 6.2832f * 1.3f + 0.6f)
-                + 0.4f * (float) Math.sin(x / w * 6.2832f * 2.9f + 1.9f));
+        final Curve shore = k::shore;
 
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -92,20 +165,16 @@ public final class BeachBackdrop extends Backdrop {
         c.restore();
         p.setShader(null);
 
-        // 흰 물결 세 줄(깊을수록 크고 굵다. 냥이 뒤는 비운다)
-        Random rnd = new Random(7);
-        float[] depth = {0.24f, 0.54f, 0.82f};
-        for (int i = 0; i < 3; i++) {
-            final float y0 = horizon + depth[i] * seaH;
-            final float sc = 0.55f + 0.45f * depth[i];
-            final float wl = cH * 0.24f * sc, wamp = cH * 0.012f * sc, ph = i * 1.7f;
-            Curve cv = x -> y0 + wamp * (float) Math.sin(6.2832f * x / wl + ph);
-            dashes(c, s, cv, -cH * 0.1f, w + cH * 0.1f, cH * 0.5f * sc, cH * 0.30f * sc, rnd,
-                    (1.2f + 0.9f * depth[i]) * u, WHITE, 0.45f, 0.85f, 0f, calmOn);
+        // 흰 물결 세 줄(깊을수록 크고 굵다. 냥이 뒤는 비운다). 움직임을 켜면 BeachMotion 이 그린다.
+        if (!s.motion) {
+            for (int i = 0; i < 3; i++) {
+                final int row = i;
+                dashes(c, s, x -> k.row(row, x), k.rowSpans[i], true, k.rowWidth[i], WHITE, 0.45f, 0.85f, 0f, calmOn);
+            }
         }
 
-        // 요트 삼각 돛(세로 화면만)
-        if (!s.wide && !s.thumb) {
+        // 요트 삼각 돛(세로 화면만). 움직임을 켜면 BeachMotion 이 물결에 흔들리게 그린다.
+        if (!s.wide && !s.thumb && !s.motion) {
             sailBoat(c, s, s.catX + 0.56f * cH, horizon + 0.035f * cH);
         }
 
@@ -150,12 +219,13 @@ public final class BeachBackdrop extends Backdrop {
         c.drawPath(foam, p);
         p.setShader(null);
 
-        // 거품 곡선 두 줄
-        Curve foamA = x -> shore.y(x) - 1.2f * u + 0.005f * cH * (float) Math.sin(x / (9f * u));
-        dashes(c, s, foamA, -step, w + step, 14f * u, 0f, null, 2.4f * u, FOAM, 0.62f, 0.5f, 0.45f, calmOn);
-        Curve foamB = x -> shore.y(x) - 0.07f * cH + 0.006f * cH * (float) Math.sin(x / w * 6.2832f * 3.3f + 2.2f);
-        dashes(c, s, foamB, -step, w + step, cH * 0.55f, cH * 0.13f, rnd, 1.6f * u, FOAM, 0.5f, 0.6f, 0.3f, calmOn);
+        // 거품 곡선 두 줄. 움직임을 켜면 BeachMotion 이 밀려왔다 빠지는 물과 함께 그린다.
+        if (!s.motion) {
+            dashes(c, s, k::foamA, spans(-step, w + step, 14f * u, 0f, null), false, 2.4f * u, FOAM, 0.62f, 0.5f, 0.45f, calmOn);
+            dashes(c, s, k::foamB, k.foamBSpans, true, 1.6f * u, FOAM, 0.5f, 0.6f, 0.3f, calmOn);
+        }
 
+        Random rnd = k.rnd;
         if (!s.thumb) {
             // 모래 언덕의 부드러운 명암(아래쪽이 비어 보이지 않게)
             float[] dy = {0.6f, 1.05f, 1.55f, 2.05f};
@@ -183,7 +253,7 @@ public final class BeachBackdrop extends Backdrop {
                 final float wl = cH * 0.34f * sc, ra = cH * 0.008f * sc, ph = i * 2.3f;
                 Curve cv = x -> ry + ra * (float) Math.sin(6.2832f * x / wl + ph);
                 boolean nearCat = ry > s.feetY - 0.16f * cH && ry < s.feetY + 0.2f * cH;
-                dashes(c, s, cv, -cH * 0.2f, w + cH * 0.2f, cH * 0.55f * sc, cH * 0.34f * sc, rnd,
+                dashes(c, s, cv, spans(-cH * 0.2f, w + cH * 0.2f, cH * 0.55f * sc, cH * 0.34f * sc, rnd), true,
                         1.3f * u * (float) Math.sqrt(sc), SAND_DARK, 0.34f, 0.6f, 0.15f, nearCat);
             }
             // 모래 알갱이(냥이 주변을 피해 가장자리에)
@@ -198,13 +268,13 @@ public final class BeachBackdrop extends Backdrop {
             }
         }
 
-        // 소품: 야자나무(가로 화면), 파라솔, 조개
-        if (s.wide && !s.thumb) {
+        // 소품: 야자나무(가로 화면), 파라솔, 조개. 움직임을 켜면 야자나무와 파라솔은 BeachMotion 이 물 위에 얹는다(물결이 그 뒤로 지나가게).
+        if (s.wide && !s.thumb && !s.motion) {
             palm(c, s, w * 0.126f, wb + 0.02f * cH, cH * 0.46f);
         }
         if (s.thumb) {
             parasol(c, s, w * 0.34f, wb + 0.13f * cH, cH * 0.66f);
-        } else if (!s.wide) {
+        } else if (!s.wide && !s.motion) {
             parasol(c, s, s.catX - 0.40f * cH, wb + 0.07f * cH, cH * 0.28f);
         }
         if (!s.thumb) {
@@ -225,7 +295,7 @@ public final class BeachBackdrop extends Backdrop {
     // ---------------- 도움 그림 ----------------
 
     /** x 가 냥이 가운데에서 멀수록 1 에 가까운 값(냥이 뒤 조용한 자리는 floor 까지 줄인다) */
-    private static float calm(float x, boolean on, float catX, float catH, float core, float floor) {
+    static float calm(float x, boolean on, float catX, float catH, float core, float floor) {
         if (!on) return 1f;
         float d = Math.abs(x - catX) / (catH * 0.5f);
         float t = Math.max(0f, Math.min(1f, (d - core) / 0.6f));
@@ -233,18 +303,35 @@ public final class BeachBackdrop extends Backdrop {
         return floor + (1f - floor) * t;
     }
 
-    /** 곡선을 따라 끊어 그리는 선(gap 0 이면 이어진 선). 냥이 가까이는 알파를 줄인다. */
-    private static void dashes(Canvas c, Stage s, Curve cv, float x0, float x1, float len, float gap, Random rnd,
-                               float width, int color, float a, float core, float floor, boolean calmOn) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(gap > 0 ? Paint.Cap.ROUND : Paint.Cap.BUTT);
-        p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeWidth(width);
+    /**
+     * x0 에서 x1 까지 끊어 그릴 조각들의 x 범위 {xa, xb, xa, xb, ...}(gap 0 이면 이어진 선).
+     * rnd 가 있으면 조각마다 길이와 틈에 난수를 하나씩 쓴다.
+     */
+    static float[] spans(float x0, float x1, float len, float gap, Random rnd) {
+        float[] out = new float[16];
+        int n = 0;
         float x = x0;
         while (x < x1) {
             float l = len * (rnd == null ? 1f : 0.7f + 0.6f * rnd.nextFloat());
             float xe = Math.min(x1, x + l);
+            if (n + 2 > out.length) out = Arrays.copyOf(out, out.length * 2);
+            out[n++] = x;
+            out[n++] = xe;
+            x = xe + (gap <= 0 ? 0f : gap * (rnd == null ? 1f : 0.6f + 0.8f * rnd.nextFloat()));
+        }
+        return Arrays.copyOf(out, n);
+    }
+
+    /** 곡선을 따라 조각(spans)마다 끊어 그리는 선. round 면 끝이 둥글다. 냥이 가까이는 알파를 줄인다. */
+    private static void dashes(Canvas c, Stage s, Curve cv, float[] sp, boolean round,
+                               float width, int color, float a, float core, float floor, boolean calmOn) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(round ? Paint.Cap.ROUND : Paint.Cap.BUTT);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(width);
+        for (int k = 0; k + 1 < sp.length; k += 2) {
+            float x = sp[k], xe = sp[k + 1];
             float f = calm((x + xe) / 2f, calmOn, s.catX, s.catH, core, floor);
             if (f > 0.02f) {
                 Path pa = new Path();
@@ -258,7 +345,6 @@ public final class BeachBackdrop extends Backdrop {
                 p.setColor(alpha(color, a * f));
                 c.drawPath(pa, p);
             }
-            x = xe + (gap <= 0 ? 0f : gap * (rnd == null ? 1f : 0.6f + 0.8f * rnd.nextFloat()));
         }
     }
 
@@ -277,7 +363,7 @@ public final class BeachBackdrop extends Backdrop {
     }
 
     /** 수평선 위 작은 요트(돛 둘과 배) */
-    private static void sailBoat(Canvas c, Stage s, float x, float baseY) {
+    static void sailBoat(Canvas c, Stage s, float x, float baseY) {
         float cH = s.catH, u = s.u;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -318,7 +404,7 @@ public final class BeachBackdrop extends Backdrop {
     }
 
     /** 반원 파라솔(민트와 크림 줄무늬). baseY 는 모래에 꽂힌 자리, ht 는 키. */
-    private static void parasol(Canvas c, Stage s, float cx, float baseY, float ht) {
+    static void parasol(Canvas c, Stage s, float cx, float baseY, float ht) {
         float u = s.u;
         float W = ht * 0.92f, hc = ht * 0.36f;
         float lean = ht * 0.05f;
@@ -405,7 +491,7 @@ public final class BeachBackdrop extends Backdrop {
     }
 
     /** 먼 곳 야자나무(줄기 곡선과 부채꼴 잎). 가로 화면 왼쪽 */
-    private static void palm(Canvas c, Stage s, float px, float py, float H) {
+    static void palm(Canvas c, Stage s, float px, float py, float H) {
         float u = s.u;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         // 그림자
