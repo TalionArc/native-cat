@@ -14,6 +14,7 @@ import java.util.Random;
  * 냥이 방 배경 "중세 판타지". 담당: 팀원 A
  * 밝은 돌벽 홀. 왼쪽 벽에 먼 성탑이 보이는 아치 창과 바닥으로 번지는 빛, 오른쪽 벽에 제비 꼬리 현수막(세로 화면은 횃불 하나 더),
  * 바닥은 큰 돌판과 소실점으로 좁아지는 붉은 카펫 길. 냥이 바로 뒤는 돌 이음선만 둔다.
+ * 냥이 방에서 배경 움직임을 켜면 횃불은 빼고 그리고, CastleMotion 이 일렁이는 횃불과 창빛 속 먼지를 그린다.
  */
 public final class CastleBackdrop extends Backdrop {
 
@@ -21,12 +22,61 @@ public final class CastleBackdrop extends Backdrop {
             FLOOR_FAR = 0xFFCDBFAE, FLOOR_NEAR = 0xFFBDAE9C, PLATE = 0xFFC6BDB3,
             CARPET = 0xFFD9A0A6, TRIM = 0xFFF1D9A8,
             SKY_TOP = 0xFFCFE3EE, SKY_LOW = 0xFFEAF2F6, TOWER = 0xFFAFC0CE, HILL = 0xFFC3D3CC,
-            CLOTH = 0xFFB97A80, CLOTH_LOW = 0xFFA96A72,
-            FLAME = 0xFFFFC978, FLAME_IN = 0xFFFFE9B8, GLOW = 0xFFFFD890, IRON = 0xFFA08C7A;
+            CLOTH = 0xFFB97A80, CLOTH_LOW = 0xFFA96A72, IRON = 0xFFA08C7A;
+    // 불꽃과 불빛 색(CastleMotion 도 쓴다)
+    static final int FLAME = 0xFFFFC978, FLAME_IN = 0xFFFFE9B8, GLOW = 0xFFFFD890;
 
     @Override
     public int baseColor() {
         return 0xFFD0C8BE;
+    }
+
+    @Override
+    public boolean moves() {
+        return true;
+    }
+
+    @Override
+    public Motion motion(Stage s) {
+        return new CastleMotion(s);
+    }
+
+    /** 창, 현수막, 횃불 자리(고양이 키 ch 와 벽 밑 wb 기준). 멈춘 그림과 움직임 층(CastleMotion)이 같이 쓴다. */
+    static final class Hall {
+        final float wx0, wx1, wTop, wBot, bx0, bx1, bTop, bBot, frame;
+        final boolean torch;               // 횃불(세로 화면만)
+        final float tx, ty, q;             // 횃불 불꽃 아래 가운데와 폭 단위
+
+        Hall(Stage s) {
+            final float w = s.w, h = s.h, u = s.u, wb = s.wallBottom, ch = s.catH;
+            if (s.thumb) {
+                wx0 = w * 0.15f;
+                wx1 = w * 0.45f;
+                wTop = h * 0.15f;
+                wBot = wb - h * 0.12f;
+                bx0 = w * 0.68f;
+                bx1 = w * 0.85f;
+                bTop = h * 0.11f;
+                bBot = h * 0.46f;
+                frame = Math.max(3f, 0.045f * ch);
+            } else {
+                float cx = s.wide ? s.catX - 0.46f * ch : s.catX - 0.43f * ch, ww = 0.20f * ch;
+                float shiftX = Math.max(0f, 74f * u - (cx - ww / 2f));
+                wx0 = cx - ww / 2f + shiftX;
+                wx1 = cx + ww / 2f + shiftX;
+                wTop = Math.max(h * 0.185f, wb - 1.12f * ch);
+                wBot = wb - 0.48f * ch;
+                bx0 = s.catX + 0.50f * ch;
+                bx1 = bx0 + 0.17f * ch;
+                bTop = Math.max(s.wide ? h * 0.26f : h * 0.06f, wb - 1.04f * ch);
+                bBot = bTop + 0.49f * ch;
+                frame = 0.034f * ch;
+            }
+            torch = !s.wide && !s.thumb;
+            tx = s.catX + 0.36f * ch;
+            ty = wb - 0.70f * ch;
+            q = 0.062f * ch;
+        }
     }
 
     private static Paint fill(int color) {
@@ -68,32 +118,11 @@ public final class CastleBackdrop extends Backdrop {
         final float lw = Math.max(1f, 1.2f * u);
         final boolean thumb = s.thumb;
 
-        // 창, 현수막 자리(고양이 키 ch 와 벽 밑 wb 기준)
-        float wx0, wx1, wTop, wBot, bx0, bx1, bTop, bBot;
-        float frame;
-        if (thumb) {
-            wx0 = w * 0.15f;
-            wx1 = w * 0.45f;
-            wTop = h * 0.15f;
-            wBot = wb - h * 0.12f;
-            bx0 = w * 0.68f;
-            bx1 = w * 0.85f;
-            bTop = h * 0.11f;
-            bBot = h * 0.46f;
-            frame = Math.max(3f, 0.045f * ch);
-        } else {
-            float cx = s.wide ? s.catX - 0.46f * ch : s.catX - 0.43f * ch, ww = 0.20f * ch;
-            float shiftX = Math.max(0f, 74f * u - (cx - ww / 2f));
-            wx0 = cx - ww / 2f + shiftX;
-            wx1 = cx + ww / 2f + shiftX;
-            wTop = Math.max(h * 0.185f, wb - 1.12f * ch);
-            wBot = wb - 0.48f * ch;
-            bx0 = s.catX + 0.50f * ch;
-            bx1 = bx0 + 0.17f * ch;
-            bTop = Math.max(s.wide ? h * 0.26f : h * 0.06f, wb - 1.04f * ch);
-            bBot = bTop + 0.49f * ch;
-            frame = 0.034f * ch;
-        }
+        // 창, 현수막, 횃불 자리
+        Hall hall = new Hall(s);
+        float wx0 = hall.wx0, wx1 = hall.wx1, wTop = hall.wTop, wBot = hall.wBot, bx0 = hall.bx0, bx1 = hall.bx1,
+                bTop = hall.bTop, bBot = hall.bBot;
+        float frame = hall.frame;
 
         // ---- 돌벽 ----
         c.drawRect(0, 0, w, wb + 1, grad(new LinearGradient(0, 0, 0, wb, WALL_TOP, WALL_LOW, Shader.TileMode.CLAMP)));
@@ -169,9 +198,9 @@ public final class CastleBackdrop extends Backdrop {
         drawWindow(c, wx0, wx1, wTop, wBot, frame, lw);
         drawBanner(c, bx0, bx1, bTop, bBot, lw);
 
-        // 횃불(세로 화면만)
-        if (!s.wide && !thumb) {
-            drawTorch(c, s.catX + 0.36f * ch, wb - 0.70f * ch, 0.062f * ch, ch, lw);
+        // 횃불(세로 화면만). 움직임을 켜면 CastleMotion 이 일렁이게 그린다.
+        if (hall.torch && !s.motion) {
+            drawTorch(c, hall.tx, hall.ty, hall.q, ch, lw);
         }
 
         // ---- 걸레받이 ----
@@ -441,7 +470,26 @@ public final class CastleBackdrop extends Backdrop {
         float gr = 0.26f * ch;
         c.drawCircle(tx, ty - 0.6f * q, gr, grad(new RadialGradient(tx, ty - 0.6f * q, gr,
                 new int[]{alpha(GLOW, 0.45f), alpha(GLOW, 0.16f), alpha(GLOW, 0f)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP)));
+        drawTorchBase(c, tx, ty, q, lw);
 
+        // 불꽃
+        Path fire = new Path();
+        fire.moveTo(tx, ty - 1.75f * q);
+        fire.cubicTo(tx + 0.62f * q, ty - 0.75f * q, tx + 0.55f * q, ty + 0.05f * q, tx, ty + 0.05f * q);
+        fire.cubicTo(tx - 0.55f * q, ty + 0.05f * q, tx - 0.62f * q, ty - 0.75f * q, tx, ty - 1.75f * q);
+        fire.close();
+        c.drawPath(fire, grad(new LinearGradient(0, ty - 1.75f * q, 0, ty, shade(FLAME, 0.15f), 0xFFFFB45E, Shader.TileMode.CLAMP)));
+        c.drawPath(fire, stroke(lw, alpha(LINE, 0.22f)));
+        Path core = new Path();
+        core.moveTo(tx, ty - 1.0f * q);
+        core.cubicTo(tx + 0.28f * q, ty - 0.45f * q, tx + 0.26f * q, ty - 0.02f * q, tx, ty - 0.02f * q);
+        core.cubicTo(tx - 0.26f * q, ty - 0.02f * q, tx - 0.28f * q, ty - 0.45f * q, tx, ty - 1.0f * q);
+        core.close();
+        c.drawPath(core, fill(FLAME_IN));
+    }
+
+    /** 횃불의 쇠 부분(벽에 붙는 판, 막대, 받침 컵). 움직임 층은 이것을 작은 그림으로 그려 두고 불꽃만 다시 그린다. */
+    static void drawTorchBase(Canvas c, float tx, float ty, float q, float lw) {
         // 벽에 붙는 판과 막대
         RectF plate = new RectF(tx - 0.42f * q, ty + 2.1f * q, tx + 0.42f * q, ty + 2.66f * q);
         c.drawRoundRect(new RectF(tx - 0.14f * q, ty + 0.7f * q, tx + 0.14f * q, ty + 2.4f * q), 0.08f * q, 0.08f * q,
@@ -458,20 +506,5 @@ public final class CastleBackdrop extends Backdrop {
         cup.close();
         c.drawPath(cup, grad(new LinearGradient(tx - 0.58f * q, 0, tx + 0.58f * q, 0, shade(IRON, 0.3f), shade(IRON, -0.14f), Shader.TileMode.CLAMP)));
         c.drawPath(cup, stroke(lw, alpha(LINE, 0.26f)));
-
-        // 불꽃
-        Path fire = new Path();
-        fire.moveTo(tx, ty - 1.75f * q);
-        fire.cubicTo(tx + 0.62f * q, ty - 0.75f * q, tx + 0.55f * q, ty + 0.05f * q, tx, ty + 0.05f * q);
-        fire.cubicTo(tx - 0.55f * q, ty + 0.05f * q, tx - 0.62f * q, ty - 0.75f * q, tx, ty - 1.75f * q);
-        fire.close();
-        c.drawPath(fire, grad(new LinearGradient(0, ty - 1.75f * q, 0, ty, shade(FLAME, 0.15f), 0xFFFFB45E, Shader.TileMode.CLAMP)));
-        c.drawPath(fire, stroke(lw, alpha(LINE, 0.22f)));
-        Path core = new Path();
-        core.moveTo(tx, ty - 1.0f * q);
-        core.cubicTo(tx + 0.28f * q, ty - 0.45f * q, tx + 0.26f * q, ty - 0.02f * q, tx, ty - 0.02f * q);
-        core.cubicTo(tx - 0.26f * q, ty - 0.02f * q, tx - 0.28f * q, ty - 0.45f * q, tx, ty - 1.0f * q);
-        core.close();
-        c.drawPath(core, fill(FLAME_IN));
     }
 }
