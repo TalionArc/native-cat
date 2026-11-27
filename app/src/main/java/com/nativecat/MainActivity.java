@@ -140,7 +140,7 @@ public class MainActivity extends AppCompatActivity {
         towerView.setUse3D(cat instanceof Cat3DView); // 냥이가 3D 면 캣타워도 같은 그림체의 3D 로
         root = findViewById(R.id.main);
         backdrop = new RoomBackdrop(this);
-        backdrop.setTheme(state.backdrop());
+        backdrop.setTheme(state.backdrop(), backdropMoves());
         root.setBackground(backdrop); // 배경은 상태 표시줄 밑까지 화면 전체에 깐다
         root.getViewTreeObserver().addOnGlobalLayoutListener(placeBackdrop);
         groupEvolve = findViewById(R.id.groupEvolve);
@@ -658,9 +658,14 @@ public class MainActivity extends AppCompatActivity {
         backdrop.place(root, catView, wide);
     }
 
+    // 배경 움직임: 설정에서 켜 두었고, 폰 설정에서 애니메이션을 끄지 않았을 때만
+    private boolean backdropMoves() {
+        return state.backdropMotionOn && ValueAnimator.areAnimatorsEnabled();
+    }
+
     // 배경이 어두우면 상태 표시줄(위)과 내비게이션 막대(아래)의 글자와 아이콘을 밝게 바꾼다
     private void applyBackdrop() {
-        backdrop.setTheme(state.backdrop());
+        backdrop.setTheme(state.backdrop(), backdropMoves());
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), root);
         bars.setAppearanceLightStatusBars(!backdrop.backdrop().darkTop());
         bars.setAppearanceLightNavigationBars(!backdrop.backdrop().darkBottom());

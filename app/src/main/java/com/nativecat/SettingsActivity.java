@@ -1,6 +1,7 @@
 package com.nativecat;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.DatePickerDialog;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -24,7 +25,7 @@ import com.nativecat.growth.HungerNotifier;
 import java.time.LocalDate;
 
 /**
- * 설정: 시험 날짜, 냥이 목소리, 배고픔 알림, 알아서 먹기, 처음부터 다시. 담당: 팀원 A
+ * 설정: 시험 날짜, 냥이 목소리, 3D 냥이, 배경 움직임, 배고픔 알림, 알아서 먹기, 처음부터 다시. 담당: 팀원 A
  * 고른 값은 GameState 에 저장한다. 배고픔 알림은 켜고 끄는 값만 저장하고,
  * 알림을 보낼지 정하는 일(C-13)과 띄우는 일(C-14)은 C 카드에서 한다.
  * "알림 미리 보기"는 C-14가 만든 알림을 바로 띄워 본다.
@@ -34,8 +35,8 @@ public class SettingsActivity extends AppCompatActivity {
     private static final int REQUEST_NOTIFY = 1;
 
     private GameState state;
-    private TextView textExamDate;
-    private MaterialSwitch switchVoice, switchCat3d, switchAlarm, switchAutoFeed, switchAutoBuy;
+    private TextView textExamDate, textMotionInfo;
+    private MaterialSwitch switchVoice, switchCat3d, switchMotion, switchAlarm, switchAutoFeed, switchAutoBuy;
     private View groupAutoBuy;
 
     @Override
@@ -53,6 +54,8 @@ public class SettingsActivity extends AppCompatActivity {
         textExamDate = findViewById(R.id.textExamDate);
         switchVoice = findViewById(R.id.switchVoice);
         switchCat3d = findViewById(R.id.switchCat3d);
+        switchMotion = findViewById(R.id.switchMotion);
+        textMotionInfo = findViewById(R.id.textMotionInfo);
         switchAlarm = findViewById(R.id.switchAlarm);
         switchAutoFeed = findViewById(R.id.switchAutoFeed);
         switchAutoBuy = findViewById(R.id.switchAutoBuy);
@@ -65,6 +68,7 @@ public class SettingsActivity extends AppCompatActivity {
             if (checked) Cat3DView.clearBroken(this); // 전에 그리다 실패한 기록이 있어도 다시 해 본다
             state.setCat3dOn(checked);
         });
+        switchMotion.setOnCheckedChangeListener((button, checked) -> state.setBackdropMotionOn(checked));
         switchAlarm.setOnCheckedChangeListener((button, checked) -> state.setAlarmOn(checked));
         switchAutoFeed.setOnCheckedChangeListener((button, checked) -> {
             state.setAutoFeedOn(checked);
@@ -105,6 +109,10 @@ public class SettingsActivity extends AppCompatActivity {
         textExamDate.setText(state.examDate + " (" + dday + ")");
         switchVoice.setChecked(state.voiceOn);
         switchCat3d.setChecked(state.cat3dOn && Cat3DView.usable(this));
+        switchMotion.setChecked(state.backdropMotionOn);
+        // 폰 설정에서 애니메이션을 껐으면(접근성 "애니메이션 삭제" 등) 켜 두어도 멈춰 있다고 알려 준다
+        textMotionInfo.setText(ValueAnimator.areAnimatorsEnabled()
+                ? R.string.settings_motion_info : R.string.settings_motion_info_off);
         switchAlarm.setChecked(state.alarmOn);
         switchAutoFeed.setChecked(state.autoFeedOn);
         switchAutoBuy.setChecked(state.autoBuyOn);

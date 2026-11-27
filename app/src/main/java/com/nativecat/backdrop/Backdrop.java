@@ -11,7 +11,7 @@ import android.graphics.Shader;
  * 배경마다 이 클래스를 이어받아 draw 하나로 화면 전체를 그린다. 그림 파일 없이 Canvas 도형과 그라디언트로만 그린다.
  * 같은 코드가 세로 화면, 가로 화면, 상점 칸의 작은 정사각형 그림을 모두 그리므로 자리와 크기는 Stage 값으로 정한다.
  * 냥이 방은 백그라운드 스레드에서 Bitmap 에 한 장 그려 두고 붙인다(RoomBackdrop). 그래서 draw 는 매번 같은 그림을 그려야 한다
- * (무작위는 씨앗을 정한 java.util.Random 만 쓴다).
+ * (무작위는 씨앗을 정한 java.util.Random 만 쓴다). 내리는 눈처럼 움직이는 것은 Motion 이 그 위에 따로 그린다.
  */
 public abstract class Backdrop {
 
@@ -32,6 +32,19 @@ public abstract class Backdrop {
     /** 화면 맨 아래(내비게이션 막대 자리)가 어두우면 true. 그러면 막대의 아이콘을 밝게 바꾼다. */
     public boolean darkBottom() {
         return false;
+    }
+
+    /** 움직임 층(내리는 눈, 날리는 꽃잎, 반짝이는 별)이 있으면 true */
+    public boolean moves() {
+        return false;
+    }
+
+    /**
+     * 냥이 방에서 그림 위에 겹쳐 그릴 움직임 층을 만든다. moves() 가 false 면 null.
+     * s 는 그림을 그린 것과 같은 자리(s.motion 이 true)여야 한다. 상점 칸은 늘 멈춘 그림이다.
+     */
+    public Motion motion(Stage s) {
+        return null;
     }
 
     // ---------------- 도움 함수 (모든 배경이 같이 쓴다) ----------------
