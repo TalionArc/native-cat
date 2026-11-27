@@ -97,6 +97,7 @@ public class GameState {
     private LocalDate hintDeclined;  // 자동 먹기 안내에 "괜찮아요"를 누른 날
     private LocalDate lastNotified;  // 배고픔 알림을 마지막으로 보낸 날
     private boolean notifyAsked;     // 알림 권한을 이미 물어봤는지
+    private final StampBook stamps = new StampBook(); // 출석 도장판: 퀴즈를 다 푼 날(C 제안 ①)
 
     private GameState(Context context) {
         words = WordBook.load(context);
@@ -245,6 +246,18 @@ public class GameState {
         lowDays.add(today);
         lowDays.removeIf(day -> day.isBefore(today.minusDays(14))); // 오래된 날은 버린다
         save();
+    }
+
+    /** 퀴즈를 다 풀면 출석 도장판의 오늘 칸에 도장을 찍는다(C 제안 ①). 오늘 처음이면 true. */
+    public synchronized boolean stampToday() {
+        boolean first = stamps.add(LocalDate.now());
+        if (first) save();
+        return first;
+    }
+
+    /** 출석 도장판(그리기용 사본) */
+    public synchronized StampBook stamps() {
+        return new StampBook(stamps);
     }
 
     /** 자동 먹기를 알려 줄 때인지 (C-15). 이미 켰으면 묻지 않는다. */
@@ -488,6 +501,7 @@ public class GameState {
                 .putBoolean("alarmOn", alarmOn)
                 .putBoolean("cat3dOn", cat3dOn)
                 .putBoolean("backdropMotion", backdropMotionOn)
+                .putString("stampDays", stamps.toText())
                 .apply();
     }
 
@@ -507,6 +521,7 @@ public class GameState {
         voiceSet = CatVoice.SET_M1.equals(prefs.getString("voiceSet", "")) ? CatVoice.SET_M1 : CatVoice.SET_F1;
         cat3dOn = prefs.getBoolean("cat3dOn", true);
         backdropMotionOn = prefs.getBoolean("backdropMotion", true);
+        stamps.addAll(StampBook.fromText(prefs.getString("stampDays", "")));
         // 코인이 생기기 전에 저장한 것이면 배부름, 코인, 사료는 처음 값 그대로 둔다.
         // 배고픔 알림도 그때는 "준비 중"이라 늘 꺼진 채 저장됐으니 새 기본값(켜짐)을 쓴다.
         if (!prefs.contains("coins")) return;

@@ -28,6 +28,7 @@ import com.nativecat.word.QuizMaker;
 import com.nativecat.word.QuizScore;
 import com.nativecat.word.Word;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -57,6 +58,8 @@ public class QuizActivity extends AppCompatActivity {
     private boolean answered;
     private final ArrayList<Boolean> history = new ArrayList<>(); // 이번 판 답 기록. 화면을 돌린 뒤 QuizScore 를 다시 센다.
     private boolean restoring; // 화면을 돌린 뒤 되살리는 중(단어를 다시 읽지 않는다)
+    private boolean stampedNow; // 이번 퀴즈로 출석 도장판의 오늘 칸에 처음 찍었는지
+    private Sfx sfx;           // 도장의 "뽕"
     private Question question; // 지금 문제가 뜻 고르기일 때만 쓴다.
 
     private ScrollView scrollQuiz;
@@ -106,6 +109,8 @@ public class QuizActivity extends AppCompatActivity {
         buttonNext = findViewById(R.id.buttonNext);
         groupDone = findViewById(R.id.groupDone);
         stampView = findViewById(R.id.stampView);
+        sfx = new Sfx(this);
+        stampView.setOnBurst(sfx::pop);
         textDone = findViewById(R.id.textDone);
         buttonDone = findViewById(R.id.buttonDone);
         buttonFeed = findViewById(R.id.buttonFeed);
@@ -160,6 +165,7 @@ public class QuizActivity extends AppCompatActivity {
         for (int i = 0; i < answers.length; i++) answers[i] = history.get(i);
         out.putBooleanArray("history", answers);
         out.putBoolean("answered", answered);
+        out.putBoolean("stampedNow", stampedNow);
         out.putCharSequence("result", textResult.getText());
         if (question != null) {
             out.putStringArrayList("choices", new ArrayList<>(question.choices));
@@ -180,6 +186,7 @@ public class QuizActivity extends AppCompatActivity {
         }
         index = Math.min(in.getInt("index"), quizWords.size());
         correctCount = in.getInt("correct");
+        stampedNow = in.getBoolean("stampedNow");
         boolean[] answers = in.getBooleanArray("history");
         if (answers != null) {
             for (boolean correct : answers) { // 코인과 연속 정답을 같은 순서로 다시 센다(코인은 이미 지갑에 있다)
@@ -204,6 +211,7 @@ public class QuizActivity extends AppCompatActivity {
     protected void onDestroy() {
         if (udadaRun != null) udadaRun.cancel();
         voice.shutdown();
+        sfx.release();
         super.onDestroy();
     }
 
@@ -343,8 +351,15 @@ public class QuizActivity extends AppCompatActivity {
         }
         stopUdada();
         // 다 풀면 냥이 앞발이 젤리 도장을 꾹 찍어 주고, 그다음 결과를 보여 준다.
+        // 그날 처음 다 풀었으면 출석 도장판의 오늘 칸에도 찍힌다(화면을 돌려 다시 띄울 때는 찍었던 그대로).
+        if (!restoring) stampedNow = state.stampToday();
+        String attend = "";
+        if (stampedNow) {
+            int streak = state.stamps().streak(LocalDate.now());
+            attend = streak >= 2 ? "\n출석 도장판에 찍었어요 (" + streak + "일 연속)" : "\n출석 도장판에 찍었어요";
+        }
         textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요\n코인 +"
-                + score.coins() + "개");
+                + score.coins() + "개" + attend);
         groupDone.setVisibility(View.VISIBLE);
         stampView.stamp(() -> {
             textDone.setVisibility(View.VISIBLE);

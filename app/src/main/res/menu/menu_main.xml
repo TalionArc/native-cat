@@ -5,6 +5,9 @@
         android:id="@+id/menuCollection"
         android:title="@string/menu_collection" />
     <item
+        android:id="@+id/menuStamps"
+        android:title="@string/menu_stamps" />
+    <item
         android:id="@+id/menuWordList"
         android:title="@string/menu_word_list" />
     <item
