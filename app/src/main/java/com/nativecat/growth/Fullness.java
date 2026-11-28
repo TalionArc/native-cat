@@ -39,7 +39,11 @@ public class Fullness {
      * 예: (10, 40) → 50, (90, 40) → 100, (5, -10) → 0
      */
     public static int add(int fullness, int amount) {
-        // TODO(C-7): 위 규칙대로 만든다. 지금은 가짜로 더하지 않고 fullness 를 그대로 돌려준다.
-        return fullness;
+        // 현재 배부름에 전달받은 양을 더한다.
+        long total = (long) fullness + amount;
+
+// 합계가 0보다 작으면 0, MAX보다 크면 MAX를 반환한다.
+        return (int) Math.max(0L, Math.min(MAX, total));
+
     }
 }
