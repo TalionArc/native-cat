@@ -26,8 +26,27 @@ public class HungerRules {
      * 아래 moodFor(C-5)는 그대로 둔다.
      */
     public static int moodForFullness(int fullness, long minutesAtZero) {
-        // TODO(C-8): 위 규칙대로 만든다. 지금은 가짜로 늘 배부름(0)이다.
-        return 0;
+        // 가출 기준을 시간에서 분으로 바꾼다.
+        long runawayAfterMinutes = RUNAWAY_AFTER_ZERO_HOURS * 60L;
+
+// 배부름이 0 이하이고 기준 시간 이상 지났으면 가출이다.
+        if (fullness <= 0 && minutesAtZero >= runawayAfterMinutes) {
+            return 3; // 가출
+        }
+
+// 가출이 아니라면 삐짐 기준부터 확인한다.
+        if (fullness <= SULKY_AT) {
+            return 2; // 삐짐
+        }
+
+// 삐짐이 아니라면 배고픔 기준을 확인한다.
+        if (fullness <= HUNGRY_AT) {
+            return 1; // 배고픔
+        }
+
+// 위 조건에 모두 해당하지 않으면 배부른 상태다.
+        return 0; // 배부름
+
     }
 
     /**
