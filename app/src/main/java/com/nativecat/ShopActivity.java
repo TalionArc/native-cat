@@ -71,25 +71,25 @@ public class ShopActivity extends AppCompatActivity {
         if (owned(item)) {
             if (item.kind == ShopItem.BACKDROP) {
                 if (item.id.equals(state.backdrop())) {
-                    textSpeech.setText("지금 " + item.name + " 배경이야.");
+                    textSpeech.setText("지금 " + item.name + " 배경이다냥.");
                 } else {
                     state.useBackdrop(item);
                     RoomBackdrop.prerender(item.id); // 방에 돌아가면 바로 보이게 미리 그려 둔다
                     shopCat.cheer();
-                    textSpeech.setText(item.name + " 배경으로 바꿨어!");
+                    textSpeech.setText(item.name + " 배경으로 바꿨다냥!");
                 }
             } else if (item.isDeco()) {
                 state.toggleWear(item);
                 if (state.isWorn(item)) {
                     shopCat.cheer();
-                    textSpeech.setText(item.name + " 다시 입었어!");
+                    textSpeech.setText(item.name + " 다시 입었다냥!");
                 } else {
-                    textSpeech.setText(item.name + " 벗었어.");
+                    textSpeech.setText(item.name + " 벗었다냥.");
                 }
             } else if (item.kind == ShopItem.ROOM) {
-                textSpeech.setText("캣타워는 방에 있어. 누르면 올라갈게!");
+                textSpeech.setText("캣타워는 방에 있다냥. 누르면 올라간다냥!");
             } else {
-                textSpeech.setText("실뭉치는 방에 있어. 눌러서 같이 놀자!");
+                textSpeech.setText("실뭉치는 방에 있다냥. 눌러서 같이 놀자냥!");
             }
             refresh();
             return;
@@ -97,7 +97,7 @@ public class ShopActivity extends AppCompatActivity {
 
         int result = state.buy(item);
         if (result == GameState.NOT_ENOUGH) {
-            textSpeech.setText("코인이 모자라. 퀴즈 풀고 와 줘!");
+            textSpeech.setText("코인이 모자라다냥. 퀴즈 풀고 오자냥!");
         } else if (result == GameState.BOUGHT) {
             shopCat.cheer();
             if (item.kind == ShopItem.FOOD) {
@@ -105,12 +105,12 @@ public class ShopActivity extends AppCompatActivity {
             } else if (item.kind == ShopItem.SNACK) {
                 textSpeech.setText("간식이다! 방에서 입으로 끌어 달라냥.");
             } else if (item.kind == ShopItem.TOY) {
-                textSpeech.setText("와, 실뭉치! 방에 놓아 뒀어.");
+                textSpeech.setText("실뭉치다냥! 방에 놓아 뒀다냥.");
             } else if (item.kind == ShopItem.ROOM) {
-                textSpeech.setText("캣타워 생겼다! 공부할수록 높아져.");
+                textSpeech.setText("캣타워다냥! 공부할수록 높아진다냥.");
             } else if (item.kind == ShopItem.BACKDROP) {
                 RoomBackdrop.prerender(item.id);
-                textSpeech.setText(item.name + " 배경을 깔았어!");
+                textSpeech.setText(item.name + " 배경을 깔았다냥!");
             } else {
                 textSpeech.setText(item.name + " 어울리냥?");
             }
