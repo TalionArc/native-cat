@@ -16,7 +16,18 @@ public class CoinRules {
      * 예: (true, false) → 2, (true, true) → 4, (false, false) → 1, (false, true) → 1
      */
     public static int reward(boolean correct, boolean udada) {
-        // TODO(C-9): 위 규칙대로 만든다. 지금은 가짜로 늘 1개다.
-        return 1;
+        // 틀렸다면 우다다 여부와 관계없이 오답 보상을 준다.
+        if (!correct) {
+            return WRONG_COINS; // 오답에는 배수를 적용하지 않는다.
+        }
+
+// 여기까지 왔다면 정답이므로, 우다다 중인지 확인한다.
+        if (udada) {
+            return CORRECT_COINS * UDADA_TIMES; // 우다다 중에는 정답 보상에 배수를 적용한다.
+        }
+
+// 우다다가 아닌 정답에는 기본 보상을 준다.
+        return CORRECT_COINS;
+
     }
 }
