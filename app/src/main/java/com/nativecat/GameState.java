@@ -94,7 +94,7 @@ public class GameState {
     private int coins = START_COINS;
     private final Map<String, Integer> items = new LinkedHashMap<>(); // 가진 물건: 이름 → 개수
     private final List<LocalDate> lowDays = new ArrayList<>(); // 배부름이 AUTO_FEED_AT 이하였던 날
-    private LocalDate hintDeclined;  // 자동 먹기 안내에 "괜찮아요"를 누른 날
+    private LocalDate hintDeclined;  // 자동 먹기 안내에 "나중에"를 누른 날
     private LocalDate lastNotified;  // 배고픔 알림을 마지막으로 보낸 날
     private boolean notifyAsked;     // 알림 권한을 이미 물어봤는지
     private final StampBook stamps = new StampBook(); // 출석 도장판: 퀴즈를 다 푼 날(C 제안 ①)
