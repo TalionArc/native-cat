@@ -15,13 +15,15 @@ import java.util.Random;
  * 젤리 도장. 담당: 팀원 A (C 제안 ①)
  *
  * 냥이 앞발이 화면 아래에서 쑥 올라와 꾹꾹 두 번 누르고 내려가면, 그 자리에 분홍 젤리 발자국이 남고 "뽕" 하고 반짝인다.
+ * "뽕"이 퍼질 때 onBurst 를 불러 효과음을 낸다(QuizActivity 가 Sfx 로 튼다).
  * 앞발은 CatView 의 drawPaw 를 발바닥 쪽에서 본 모양(크림색 바탕에 분홍 젤리)을 크게 그린 것이다.
- * 좌표는 앞발 가운데를 (0, 0)으로 둔 앞발 단위(가로 8.8)다.
+ * 좌표는 앞발 가운데를 (0, 0)으로 둔 앞발 단위(가로 8.8)다. 발자국 모양(drawPrint)은 출석 도장판도 같이 쓴다.
  */
 public class StampView extends View {
 
     // 색 (CatView 와 같다)
-    private static final int LINE = 0xFF4A3B32, PAD = 0xFFFFF1E2, PINK = 0xFFF7A8A0, GOLD = 0xFFF2C14E;
+    private static final int LINE = 0xFF4A3B32, PAD = 0xFFFFF1E2, GOLD = 0xFFF2C14E;
+    static final int PINK = 0xFFF7A8A0; // 젤리(출석 도장판도 쓴다)
 
     // 시간표(초): 올라오기 → 꾹 → 꾹 → 내려가기. 내려가는 동안 발자국 둘레가 "뽕" 하고 반짝인다.
     private static final float RISE_END = 0.45f;
@@ -39,7 +41,9 @@ public class StampView extends View {
     private long startMillis = -1;
     private float angle;      // 도장은 살짝 비뚤게 찍힌다 (도)
     private int presses;      // 지금까지 손에 진동을 준 누르기 횟수
+    private boolean burst;    // 이번 도장에서 onBurst 를 불렀는지
     private Runnable onStamped;
+    private Runnable onBurst; // "뽕"이 퍼지기 시작할 때 한 번(효과음)
 
     public StampView(Context context) {
         super(context);
@@ -63,7 +67,13 @@ public class StampView extends View {
         startMillis = SystemClock.uptimeMillis();
         angle = random.nextFloat() * 24f - 12f;
         presses = 0;
+        burst = false;
         invalidate();
+    }
+
+    /** "뽕"이 퍼지기 시작할 때 부를 일(효과음). */
+    public void setOnBurst(Runnable onBurst) {
+        this.onBurst = onBurst;
     }
 
     @Override
@@ -111,6 +121,10 @@ public class StampView extends View {
             canvas.restore();
         }
 
+        if (!burst && t >= BURST_START) { // 화면이 몇 장 건너뛰어도 한 번만
+            burst = true;
+            if (onBurst != null) post(onBurst);
+        }
         if (t < DONE) {
             postInvalidateOnAnimation();
         } else if (onStamped != null) {
@@ -132,11 +146,25 @@ public class StampView extends View {
 
     // 큰 젤리 하나와 발가락 젤리 넷. 도장 자국도 이 모양이다.
     private void drawJellies(Canvas c) {
-        fillOval(c, 0f, 1f, 1.9f, 1.45f, PINK);
-        fillOval(c, -2.2f, -1f, 0.8f, 0.8f, PINK);
-        fillOval(c, -0.8f, -2.2f, 0.8f, 0.8f, PINK);
-        fillOval(c, 0.8f, -2.2f, 0.8f, 0.8f, PINK);
-        fillOval(c, 2.2f, -1f, 0.8f, 0.8f, PINK);
+        drawPrint(c, fillPaint, oval, PINK);
+    }
+
+    /**
+     * 젤리 발자국(큰 젤리 하나와 발가락 젤리 넷)을 color 로 칠한다. 가운데가 (0, 0)이고
+     * 앞발 단위로 가로 -3~3, 세로 -3~2.45 안에 든다. 출석 도장판(StampBoardView)도 이 모양으로 찍는다.
+     */
+    static void drawPrint(Canvas c, Paint fill, RectF oval, int color) {
+        fill.setColor(color);
+        printOval(c, fill, oval, 0f, 1f, 1.9f, 1.45f);
+        printOval(c, fill, oval, -2.2f, -1f, 0.8f, 0.8f);
+        printOval(c, fill, oval, -0.8f, -2.2f, 0.8f, 0.8f);
+        printOval(c, fill, oval, 0.8f, -2.2f, 0.8f, 0.8f);
+        printOval(c, fill, oval, 2.2f, -1f, 0.8f, 0.8f);
+    }
+
+    private static void printOval(Canvas c, Paint fill, RectF oval, float cx, float cy, float rx, float ry) {
+        oval.set(cx - rx, cy - ry, cx + rx, cy + ry);
+        c.drawOval(oval, fill);
     }
 
     // "뽕": 발자국 둘레로 금색 빛줄기 여덟 개가 퍼지며 사라진다 (k 는 0 ~ 1)
