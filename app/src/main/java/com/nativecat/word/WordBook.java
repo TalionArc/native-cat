@@ -40,14 +40,4 @@ public class WordBook {
         // B-1에서 만든 WordParser.parseAll을 이용해 List<Word>로 변환 후 반환
         return WordParser.parseAll(lines);
     }
-
-    private static List<Word> sample() {
-        List<Word> words = new ArrayList<>();
-        words.add(new Word("apple", "사과"));
-        words.add(new Word("book", "책"));
-        words.add(new Word("cat", "고양이"));
-        words.add(new Word("dream", "꿈"));
-        words.add(new Word("happy", "행복한"));
-        return words;
-    }
 }
