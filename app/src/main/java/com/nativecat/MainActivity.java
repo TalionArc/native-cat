@@ -300,7 +300,7 @@ public class MainActivity extends AppCompatActivity {
         refresh(); // 퀴즈를 풀고 돌아오면 다시 그린다.
         tilt.start();
         int floors = state.towerFloors();
-        if (lastFloors >= 1 && floors > lastFloors) saySoon("캣타워가 " + floors + "층이 됐어!");
+        if (lastFloors >= 1 && floors > lastFloors) saySoon("캣타워가 " + floors + "층이 됐다냥!");
         lastFloors = floors;
         scheduleIdleClimb();
 
@@ -381,18 +381,18 @@ public class MainActivity extends AppCompatActivity {
         if (result == GameState.ATE && snack) {
             cat.bite();
             catView.postDelayed(snackRoll, 1400); // 한 입 먹고 기뻐서 데굴 뒹군다
-            saySoon("간식이다! 최고야!");
+            saySoon("간식이다냥! 최고다냥!");
         } else if (result == GameState.ATE) {
             cat.eat();
             saySoon("냠냠! 맛있다냥!");
         } else if (result == GameState.BOUGHT_AND_ATE) {
             cat.eat();
-            saySoon("코인 " + ShopItem.find("food").price + "개로 사료를 사 먹었어!");
+            saySoon("코인 " + ShopItem.find("food").price + "개로 사료를 사서 먹었다냥!");
         } else if (result == GameState.FULL) {
             cat.refuse();
-            saySoon("배불러서 못 먹겠어!");
+            saySoon("배불러서 못 먹겠다냥!");
         } else if (result == GameState.NO_COINS) {
-            saySoon("사료도 코인도 모자라. 퀴즈 풀고 와 줘!");
+            saySoon("퀴즈 풀고 와 달라냥!");
         }
     }
 
@@ -408,7 +408,7 @@ public class MainActivity extends AppCompatActivity {
                 .setCancelable(false)
                 .setPositiveButton("켜기", (dialog, which) -> {
                     state.setAutoFeedOn(true);
-                    saySoon("이제 알아서 먹을게!");
+                    saySoon("이제 알아서 먹겠다냥!");
                 })
                 .setNegativeButton("나중에", (dialog, which) -> state.declineAutoFeedHint())
                 .show();
@@ -430,7 +430,7 @@ public class MainActivity extends AppCompatActivity {
         go.setDuration(350);
         go.start();
         cat.playYarn(); // 냥이 그림 속 실뭉치가 오른쪽에서 굴러 들어온다
-        saySoon("데굴데굴! 재밌어!");
+        saySoon("데굴데굴! 재밌다냥!");
         imageYarn.postDelayed(() -> {
             imageYarn.setTranslationX(0f);
             imageYarn.setRotation(0f);
@@ -488,7 +488,7 @@ public class MainActivity extends AppCompatActivity {
                 climb = null;
                 cat.setRunning(false);
                 if (!onTower) return;
-                saySoon("높은 데가 좋아!");
+                saySoon("높은 데가 좋다냥!");
                 catView.postDelayed(climbDown, TOWER_STAY_MILLIS);
             }
         });
@@ -535,7 +535,7 @@ public class MainActivity extends AppCompatActivity {
     private void startSaying() {
         if (waitingToListen || listening || isFinishing() || isDestroyed()) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            saySoon("이 폰에서는 음성 인식을 쓸 수 없어.");
+            saySoon("이 폰에서는 냥이 귀가 안 들린다냥.");
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -548,7 +548,7 @@ public class MainActivity extends AppCompatActivity {
         if (pool.isEmpty()) return;
         sayWord = pool.get(random.nextInt(pool.size()));
         textSpeech.removeCallbacks(restoreSpeech);
-        textSpeech.setText("따라 말해 줘! " + sayWord.english + " (" + sayWord.meaning + ")");
+        textSpeech.setText("따라 말해 달라냥! " + sayWord.english + " (" + sayWord.meaning + ")");
         waitingToListen = true;
         promptStarted = false;
         // 대비 타이머를 먼저 건다. 발음 파일은 speak 안에서 바로 "읽기 시작"을 알리고 이 타이머를 넉넉한 것으로 바꾼다.
@@ -563,7 +563,7 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode != REQUEST_MIC) return;
         // 권한 창이 닫히면 onResume 이 대사를 다시 그리므로, 그 뒤에 시작하게 한 번 미룬다
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) catView.post(this::startSaying);
-        else catView.post(() -> saySoon("마이크를 허용해야 들을 수 있어."));
+        else catView.post(() -> saySoon("마이크를 켜 줘야 들을 수 있다냥."));
     }
 
     private void startListening() {
@@ -580,7 +580,7 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         listening = true;
         cat.listen(true);
-        textSpeech.setText("듣고 있어… " + sayWord.english);
+        textSpeech.setText("듣고 있다냥… " + sayWord.english);
         recognizer.startListening(intent);
     }
 
@@ -605,12 +605,12 @@ public class MainActivity extends AppCompatActivity {
         cat.puzzle();
         String said = SpeechCheck.firstHeard(heard);
         if (!said.isEmpty()) {
-            saySoon("\"" + said + "\"? 다시 말해 줘!");
+            saySoon("\"" + said + "\"? 다시 들려 달라냥!");
         } else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
                 || error == SpeechRecognizer.ERROR_SERVER) {
-            saySoon("연결이 불안해서 못 들었어.");
+            saySoon("지금은 잘 안 들린다냥.");
         } else {
-            saySoon("잘 못 들었어. 한 번 더 말해 줘!");
+            saySoon("잘 못 들었다냥. 다시 해 달라냥!");
         }
     }
 
@@ -797,7 +797,7 @@ public class MainActivity extends AppCompatActivity {
         evolving = false;
         refresh();
         cat.eat(); // 새 모습으로 기념 한 끼
-        saySoon("짠! 새 모습이야!");
+        saySoon("짠! 새 모습이다냥!");
     }
 
     // 냥이 반응 대사를 2.5초 보여 주고 원래 대사로 돌아간다.
