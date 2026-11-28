@@ -249,6 +249,9 @@ public class MainActivity extends AppCompatActivity {
         if (item.getItemId() == R.id.menuCollection) {
             startActivity(new Intent(this, CollectionActivity.class));
             return true;
+        } else if (item.getItemId() == R.id.menuStamps) {
+            StampBoardDialog.show(this);
+            return true;
         } else if (item.getItemId() == R.id.menuWordList) {
             startActivity(new Intent(this, WordListActivity.class));
             return true;

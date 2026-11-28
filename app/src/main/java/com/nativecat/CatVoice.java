@@ -13,22 +13,29 @@ import android.widget.Toast;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * 냥이 목소리. 영어 단어를 원어민 발음으로 읽는다. 담당: 팀원 A
  *
- * 미리 만든 발음 파일(assets/voice/단어.ogg)이 있으면 그 파일을 틀고(MediaPlayer), 없으면 안드로이드 기본 TextToSpeech 로 읽는다.
+ * 미리 만든 발음 파일(assets/voice/세트/단어.ogg)이 있으면 그 파일을 틀고(MediaPlayer), 없으면 안드로이드 기본 TextToSpeech 로 읽는다.
+ * 세트는 설정에서 고른다: f1(여자 목소리, 기본)과 m1(남자 목소리). 둘 다 Supertonic 3 로 만든 같은 301개 단어다.
+ * TextToSpeech 로 읽는 말(발음 파일이 없는 말)은 세트와 상관없이 폰 기본 영어 목소리다.
  * TextToSpeech 준비(onInit)는 따로 끝나기 때문에 그 전에 들어온 말은 하나만 기억해 뒀다가 말한다.
  * 말을 시작하고 끝낼 때 Listener 를 불러서 CatView 의 입을 움직이게 한다.
  * 화면이 끝날 때(onDestroy) 꼭 shutdown 을 부른다.
  */
 public class CatVoice implements TextToSpeech.OnInitListener {
 
-    private static final String VOICE_DIR = "voice"; // assets 안 발음 파일 폴더
-    private static Set<String> clips;                 // 있는 발음 파일 이름 (앱을 켤 때 한 번 읽는다)
+    /** 발음 파일 세트: 여자 목소리(Supertonic 3 F1), 남자 목소리(Supertonic 3 M1) */
+    public static final String SET_F1 = "f1", SET_M1 = "m1";
+
+    private static final String VOICE_DIR = "voice"; // assets 안 발음 파일 폴더(세트마다 하위 폴더)
+    private static final Map<String, Set<String>> clips = new HashMap<>(); // 세트별로 있는 발음 파일 이름(처음 쓸 때 한 번 읽는다)
 
     public interface Listener {
         void onTalking(boolean talking); // 말을 시작하면 true, 끝나거나 끊기면 false
@@ -124,20 +131,24 @@ public class CatVoice implements TextToSpeech.OnInitListener {
         tts.shutdown();
     }
 
-    // "Wow!" 나 "apple" 같은 말을 파일 이름(wow.ogg, apple.ogg)으로 바꿔서, 그 파일이 있으면 돌려준다.
+    // "Wow!" 나 "apple" 같은 말을 파일 이름(wow.ogg, apple.ogg)으로 바꿔서, 고른 세트에 그 파일이 있으면 돌려준다.
     private String clipFor(String text) {
+        String set = GameState.get(context).voiceSet;
         String key = text.toLowerCase(Locale.US).replaceAll("[^a-z]", "") + ".ogg";
+        Set<String> names;
         synchronized (CatVoice.class) {
-            if (clips == null) {
+            names = clips.get(set);
+            if (names == null) {
                 try {
-                    String[] names = context.getAssets().list(VOICE_DIR);
-                    clips = new HashSet<>(Arrays.asList(names == null ? new String[0] : names));
+                    String[] list = context.getAssets().list(VOICE_DIR + "/" + set);
+                    names = new HashSet<>(Arrays.asList(list == null ? new String[0] : list));
                 } catch (IOException e) {
-                    clips = new HashSet<>();
+                    names = new HashSet<>();
                 }
+                clips.put(set, names);
             }
         }
-        return clips.contains(key) ? VOICE_DIR + "/" + key : null;
+        return names.contains(key) ? VOICE_DIR + "/" + set + "/" + key : null;
     }
 
     // 발음 파일을 튼다. 못 틀면 false (그때는 TextToSpeech 로 읽는다).
