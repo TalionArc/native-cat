@@ -16,7 +16,7 @@
     <string name="settings_auto_feed_info">배부름이 20 이하가 되면 사료를 하나 먹어요</string>
     <string name="settings_auto_buy">사료가 없으면 코인으로 사 먹기</string>
     <string name="settings_auto_buy_info">앱을 꺼 둔 동안에도 코인 10개로 사서 먹어요</string>
-    <string name="spelling_hint">영어로 쓰세요</string>
+    <string name="spelling_hint">영어 철자</string>
     <string name="button_check">확인</string>
     <string name="quiz_done">오늘의 퀴즈 끝!</string>
     <string name="button_done">냥이한테 가기</string>
@@ -36,7 +36,7 @@
     <string name="settings_voice_f1">여자 목소리</string>
     <string name="settings_voice_m1">남자 목소리</string>
     <string name="settings_cat3d">3D 냥이</string>
-    <string name="settings_cat3d_info">냥이 방 냥이를 3D로 그려요</string>
+    <string name="settings_cat3d_info">방에 있는 냥이를 3D로 그려요</string>
     <string name="settings_motion">배경 움직임</string>
     <string name="settings_motion_info">배경의 눈, 꽃잎, 파도, 횃불, 별이 움직여요</string>
     <string name="settings_motion_info_off">폰 설정에서 애니메이션을 꺼서 멈춰 있어요</string>
