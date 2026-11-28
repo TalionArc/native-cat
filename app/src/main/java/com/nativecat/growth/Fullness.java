@@ -17,8 +17,21 @@ public class Fullness {
      * 예: (100, 20) → 99, (100, 19) → 100, (100, 1200) → 40, (50, 6000) → 0, (70, -30) → 70, (120, 0) → 100
      */
     public static int current(int saved, long minutesPassed) {
-        // TODO(C-6): 위 규칙대로 만든다. 지금은 가짜로 줄지 않고 saved 를 그대로 돌려준다.
-        return saved;
+        // 저장된 배부름을 먼저 0~100 범위로 제한한다.
+        int clampedSaved = Math.max(0, Math.min(100, saved));
+
+// 지난 시간이 음수라면 배부름을 줄이지 않는다.
+        if (minutesPassed < 0) {
+            // 원래 저장값이 아니라 범위를 맞춘 값을 돌려준다.
+            return clampedSaved;
+        }
+
+// 지난 시간을 정수로 나누어 줄어들 배부름을 계산한다.
+        long pointsLost = minutesPassed / MINUTES_PER_POINT;
+
+// 배부름이 0보다 작아지지 않도록 하고, 결과를 int로 돌려준다.
+        return (int) Math.max(0L, clampedSaved - pointsLost);
+
     }
 
     /**
@@ -26,7 +39,11 @@ public class Fullness {
      * 예: (10, 40) → 50, (90, 40) → 100, (5, -10) → 0
      */
     public static int add(int fullness, int amount) {
-        // TODO(C-7): 위 규칙대로 만든다. 지금은 가짜로 더하지 않고 fullness 를 그대로 돌려준다.
-        return fullness;
+        // 현재 배부름에 전달받은 양을 더한다.
+        long total = (long) fullness + amount;
+
+// 합계가 0보다 작으면 0, MAX보다 크면 MAX를 반환한다.
+        return (int) Math.max(0L, Math.min(MAX, total));
+
     }
 }
