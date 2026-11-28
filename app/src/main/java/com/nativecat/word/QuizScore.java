@@ -21,14 +21,19 @@ public class QuizScore {
      * [B-8] 그다음 이 답으로 받는 코인을 coins 에 더한다: CoinRules.reward(correct, correct && isUdada())
      */
     public void record(boolean correct) {
-        // TODO(B-7): 맞힌 수, 틀린 수, 연속 정답을 센다. 지금은 아무것도 세지 않는다.
+        if (correct) {
+            correctCount++;
+            combo++;
+        } else {
+            wrongCount++;
+            combo = 0;
+        }
         // TODO(B-8): 코인을 더한다. 지금은 코인이 늘 0이다.
     }
 
     /** [B-7] 우다다 중인지. combo 가 UDADA_FROM 이상이면 true */
     public boolean isUdada() {
-        // TODO(B-7): 지금은 가짜로 늘 false 다.
-        return false;
+        return combo >= UDADA_FROM;
     }
 
     public int correctCount() {
