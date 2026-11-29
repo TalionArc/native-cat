@@ -3,6 +3,7 @@ package com.nativecat;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -61,6 +62,8 @@ public class QuizActivity extends AppCompatActivity {
     private boolean stampedNow; // 이번 퀴즈로 출석 도장판의 오늘 칸에 처음 찍었는지
     private Sfx sfx;           // 도장의 "뽕"
     private Question question; // 지금 문제가 뜻 고르기일 때만 쓴다.
+    private int picked = -1;   // 뜻 고르기에서 고른 보기 번호(답을 낸 뒤 색을 칠할 때 쓴다). 철자 쓰기면 -1
+    private ColorStateList choiceTint, choiceText; // 보기 버튼의 원래 색. 다음 문제에서 되돌린다.
 
     private ScrollView scrollQuiz;
     private TextView textProgress, textPrompt, textHint, textResult;
@@ -123,10 +126,12 @@ public class QuizActivity extends AppCompatActivity {
 
         int[] choiceIds = {R.id.choice0, R.id.choice1, R.id.choice2, R.id.choice3};
         for (int i = 0; i < choiceButtons.length; i++) {
-            final int picked = i;
+            final int choice = i;
             choiceButtons[i] = findViewById(choiceIds[i]);
-            choiceButtons[i].setOnClickListener(v -> checkChoice(picked));
+            choiceButtons[i].setOnClickListener(v -> checkChoice(choice));
         }
+        choiceTint = choiceButtons[0].getBackgroundTintList();
+        choiceText = choiceButtons[0].getTextColors();
         buttonCheck.setOnClickListener(v -> checkSpelling());
         editSpelling.setOnEditorActionListener((v, actionId, event) -> {
             checkSpelling();
@@ -165,6 +170,7 @@ public class QuizActivity extends AppCompatActivity {
         for (int i = 0; i < answers.length; i++) answers[i] = history.get(i);
         out.putBooleanArray("history", answers);
         out.putBoolean("answered", answered);
+        out.putInt("picked", picked);
         out.putBoolean("stampedNow", stampedNow);
         out.putCharSequence("result", textResult.getText());
         if (question != null) {
@@ -203,6 +209,7 @@ public class QuizActivity extends AppCompatActivity {
             question = new Question(question.word, choices, in.getInt("answerIndex"));
             showChoices();
         }
+        picked = in.getInt("picked", -1);
         if (in.getBoolean("answered")) lockAnswer(in.getCharSequence("result"));
         if (score.isUdada()) groupQuizCat.post(this::startUdada); // 우다다 중이었으면 화면이 그려진 뒤 다시 뛴다
     }
@@ -277,6 +284,8 @@ public class QuizActivity extends AppCompatActivity {
         for (int i = 0; i < choiceButtons.length; i++) {
             if (i < question.choices.size()) {
                 choiceButtons[i].setText(question.choices.get(i));
+                choiceButtons[i].setBackgroundTintList(choiceTint); // 앞 문제에서 칠한 색을 되돌린다
+                choiceButtons[i].setTextColor(choiceText);
                 choiceButtons[i].setEnabled(true);
                 choiceButtons[i].setVisibility(View.VISIBLE);
             } else {
@@ -285,13 +294,15 @@ public class QuizActivity extends AppCompatActivity {
         }
     }
 
-    private void checkChoice(int picked) {
+    private void checkChoice(int choice) {
         if (answered) return;
-        finishAnswer(picked == question.answerIndex, question.choices.get(question.answerIndex));
+        picked = choice;
+        finishAnswer(choice == question.answerIndex, question.choices.get(question.answerIndex));
     }
 
     private void checkSpelling() {
         if (answered) return;
+        picked = -1;
         Word word = quizWords.get(index);
         finishAnswer(AnswerChecker.isCorrectSpelling(editSpelling.getText().toString(), word), word.english);
     }
@@ -332,11 +343,29 @@ public class QuizActivity extends AppCompatActivity {
     private void lockAnswer(CharSequence result) {
         answered = true;
         for (Button button : choiceButtons) button.setEnabled(false);
+        if (question != null) markChoices();
         editSpelling.setEnabled(false);
         buttonCheck.setEnabled(false);
+        boolean correct = !history.isEmpty() && history.get(history.size() - 1); // 방금 낸 답
+        textResult.setTextColor(ContextCompat.getColor(this, correct ? R.color.right_text : R.color.wrong_text));
         textResult.setText(result);
         buttonNext.setText(index + 1 < quizWords.size() ? "다음 문제" : "결과 보기");
         buttonNext.setVisibility(View.VISIBLE);
+    }
+
+    // 정답 보기는 연두, 고른 오답 보기는 분홍으로 칠하고 나머지는 꺼진 회색 그대로 둔다.
+    // 색을 잘 못 가리는 사람도 알아보게 글 앞에 ✓, ✗ 를 붙인다. 꺼진 버튼이라 글자색도 직접 정한다.
+    private void markChoices() {
+        int ink = ContextCompat.getColor(this, R.color.ink);
+        int right = question.answerIndex;
+        choiceButtons[right].setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.right_bg)));
+        choiceButtons[right].setTextColor(ink);
+        choiceButtons[right].setText("✓ " + question.choices.get(right));
+        if (picked >= 0 && picked != right && picked < question.choices.size()) {
+            choiceButtons[picked].setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.wrong_bg)));
+            choiceButtons[picked].setTextColor(ink);
+            choiceButtons[picked].setText("✗ " + question.choices.get(picked));
+        }
     }
 
     private void showSummary() {
