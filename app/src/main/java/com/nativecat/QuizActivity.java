@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
@@ -54,12 +55,15 @@ public class QuizActivity extends AppCompatActivity {
     private static final boolean BITE_ON_CORRECT = true;
 
     private static final int REQUEST_NOTIFY = 2;
+    // 한 판에 내는 틀린 단어 수의 상한. 틀린 단어가 쌓여도 새 단어가 나오게 한다(나머지는 다음 판에).
+    private static final int MAX_WRONG_PER_QUIZ = 5;
 
     private GameState state;
     private final QuizScore score = new QuizScore(); // 이번 판의 연속 정답(우다다)과 번 코인 (B-7, B-8)
     private CatVoice voice;
     private final Random random = new Random();
     private List<Word> quizWords;
+    private final ArrayList<String> reviewWords = new ArrayList<>(); // 이번 판에 오답 노트에서 다시 낸 단어(영어)
     private int index;
     private int correctCount;
     private boolean answered;
@@ -170,6 +174,7 @@ public class QuizActivity extends AppCompatActivity {
         ArrayList<String> english = new ArrayList<>();
         for (Word word : quizWords) english.add(word.english);
         out.putStringArrayList("words", english);
+        out.putStringArrayList("review", reviewWords);
         out.putInt("index", index);
         out.putInt("correct", correctCount);
         boolean[] answers = new boolean[history.size()];
@@ -196,6 +201,8 @@ public class QuizActivity extends AppCompatActivity {
                 if (word != null) quizWords.add(word);
             }
         }
+        ArrayList<String> review = in.getStringArrayList("review");
+        if (review != null) reviewWords.addAll(review);
         index = Math.min(in.getInt("index"), quizWords.size());
         correctCount = in.getInt("correct");
         stampedNow = in.getBoolean("stampedNow");
@@ -228,15 +235,19 @@ public class QuizActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    // 틀린 단어 → 아직 안 외운 기본 단어 → 아직 안 외운 토익 단어 → 외운 단어 순서로 고른다.
+    // 틀린 단어(오래된 것부터, 한 판에 최대 5개이고 문제 수의 절반까지) → 아직 안 외운 기본 단어
+    // → 아직 안 외운 토익 단어 → 외운 단어 → 남은 틀린 단어 순서로 고른다.
     private List<Word> pickWords() {
         int count = Math.max(5, Math.min(state.dailyGoal(), 20));
-        List<Word> picked = new ArrayList<>(state.wrongNote.all());
+        List<Word> wrong = state.wrongNote.all();
+        int firstWrong = Math.min(wrong.size(), Math.min(MAX_WRONG_PER_QUIZ, (count + 1) / 2));
+        List<Word> picked = new ArrayList<>(wrong.subList(0, firstWrong));
+        List<Word> laterWrong = new ArrayList<>(wrong.subList(firstWrong, wrong.size())); // 새 단어가 모자랄 때만 쓴다
         List<Word> basic = new ArrayList<>();
         List<Word> toeic = new ArrayList<>();
         List<Word> done = new ArrayList<>();
         for (Word word : state.words) {
-            if (picked.contains(word)) continue;
+            if (wrong.contains(word)) continue;
             if (state.isLearned(word)) done.add(word);
             else if (Word.TOEIC.equals(word.group)) toeic.add(word);
             else basic.add(word);
@@ -247,7 +258,10 @@ public class QuizActivity extends AppCompatActivity {
         picked.addAll(basic);
         picked.addAll(toeic);
         picked.addAll(done);
+        picked.addAll(laterWrong);
         List<Word> result = new ArrayList<>(picked.subList(0, Math.min(count, picked.size())));
+        reviewWords.clear();
+        for (Word word : result) if (wrong.contains(word)) reviewWords.add(word.english);
         Collections.shuffle(result, random);
         return result;
     }
@@ -258,6 +272,7 @@ public class QuizActivity extends AppCompatActivity {
             return;
         }
         Word word = quizWords.get(index);
+        boolean review = reviewWords.contains(word.english);
         answered = false;
         textProgress.setText((index + 1) + " / " + quizWords.size());
         catView.setStage(state.shownStage()); // 새 단계는 냥이 방에서 진화 연출을 본 뒤에 보여 준다
@@ -267,7 +282,7 @@ public class QuizActivity extends AppCompatActivity {
         if (index % 3 == 2) { // 세 문제마다 한 번은 철자 쓰기
             question = null;
             textPrompt.setText(word.meaning);
-            textHint.setText(spellingHint(word.english));
+            textHint.setText(withReviewTag(review, spellingHint(word.english)));
             groupChoices.setVisibility(View.GONE);
             groupSpelling.setVisibility(View.VISIBLE);
             editSpelling.setText("");
@@ -277,13 +292,23 @@ public class QuizActivity extends AppCompatActivity {
         } else {
             question = QuizMaker.makeMeaningQuestion(state.words, word, random);
             textPrompt.setText(word.english);
-            textHint.setText("뜻을 골라 주세요");
+            textHint.setText(withReviewTag(review, "뜻을 골라 주세요"));
             groupSpelling.setVisibility(View.GONE);
             groupChoices.setVisibility(View.VISIBLE);
             showChoices();
             // 철자 쓰기 문제는 읽으면 답이 되므로 뜻 고르기 문제만 먼저 읽는다. 화면을 돌려 되살릴 때는 다시 읽지 않는다.
             if (!restoring) voice.speak(word.english);
         }
+    }
+
+    // 오답 노트에서 다시 낸 단어면 안내 위에 "지난번에 틀린 단어예요"를 진한 주황으로 붙인다(복습이 언제 일어나는지 보이게).
+    private CharSequence withReviewTag(boolean review, CharSequence hint) {
+        if (!review) return hint;
+        SpannableStringBuilder text = new SpannableStringBuilder("지난번에 틀린 단어예요");
+        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, R.color.peach_dark)), 0, text.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text.append('\n').append(hint);
     }
 
     // 철자 쓰기 힌트. 처음 보는 단어도 풀 수 있게 첫 글자와 글자 수를 보여 준다.
