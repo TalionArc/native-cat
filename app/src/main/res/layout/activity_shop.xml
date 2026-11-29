@@ -67,6 +67,7 @@
         android:id="@+id/gridShop"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:clipToPadding="false"
         android:layout_marginTop="12dp"
         android:layout_weight="1"
         android:horizontalSpacing="12dp"
