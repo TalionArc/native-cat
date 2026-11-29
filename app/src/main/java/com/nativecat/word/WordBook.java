@@ -17,27 +17,35 @@ import java.util.List;
  *  - 파일은 UTF-8 이고 한 줄에 단어 하나("apple,사과")다.
  *  - 줄을 Word 로 바꾸는 일은 WordParser.parseAll 을 쓴다.
  *  - 단어장은 res/raw/words_basic.txt(기본)와 words_toeic.txt(토익) 두 개다.
- *    지금은 기본만 읽는다. 둘 다 읽는 일은 B-9에서 한다.
  */
 public class WordBook {
 
     public static List<Word> load(Context context) {
+        List<Word> words = new ArrayList<>();
+        words.addAll(WordParser.parseAll(readLines(context, R.raw.words_basic), Word.BASIC));
+        words.addAll(WordParser.parseAll(readLines(context, R.raw.words_toeic), Word.TOEIC));
+        return words;
+    }
+
+    private static List<String> readLines(Context context, int resId) {
         List<String> lines = new ArrayList<>();
+        if (context == null) {
+            return lines;
+        }
 
         // 파일 읽기 및 UTF-8 인코딩 적용 (try-with-resources 사용으로 안전하게 자원 해제)
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(context.getResources().openRawResource(R.raw.words_basic), StandardCharsets.UTF_8))) {
+                new InputStreamReader(context.getResources().openRawResource(resId), StandardCharsets.UTF_8))) {
 
             String line;
             while ((line = reader.readLine()) != null) {
                 lines.add(line);
             }
-        } catch (IOException e) {
-            // 예외 발생 시 빈 목록 반환
+        } catch (IOException | RuntimeException e) {
+            // 한 파일을 못 읽어도 다른 파일이 읽히도록 빈 목록 반환
             return new ArrayList<>();
         }
 
-        // B-1에서 만든 WordParser.parseAll을 이용해 List<Word>로 변환 후 반환
-        return WordParser.parseAll(lines);
+        return lines;
     }
 }
