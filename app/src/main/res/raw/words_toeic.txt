@@ -49,3 +49,53 @@ notify,통지하다, 알리다
 recipient,수령인, 받는 사람
 handout,유인물, 배포 자료
 participant,참가자
+branch,지점, 지사
+headquarters,본사
+personnel,인사과, 직원
+orientation,오리엔테이션, 연수
+qualification,자격, 자격 요건
+reference,추천서, 참고
+relocate,이전하다, 옮기다
+assign,배정하다, 할당하다
+delegate,위임하다
+overtime,초과 근무, 야근
+evaluation,평가
+performance,성과, 실적
+priority,우선순위
+accomplish,성취하다, 완수하다
+coordinate,조정하다, 조율하다
+collaborate,협력하다, 협업하다
+negotiate,협상하다
+mandatory,의무적인, 필수의
+eligible,자격이 있는
+temporary,임시의
+permanent,영구적인, 정규의
+flexible,유연한
+efficient,효율적인
+quarterly,분기의, 분기마다
+enclose,동봉하다
+tentative,잠정적인, 임시의
+tax,세금
+discount,할인, 할인하다
+profit,이익, 수익
+purchase,구매하다, 구매
+delivery,배달, 배송
+refund,환불, 환불하다
+cashier,계산원
+consumer,소비자
+survey,설문 조사
+complaint,불만, 항의
+apologize,사과하다
+satisfaction,만족
+advertisement,광고
+target,목표, 대상으로 삼다
+launch,출시하다, 출시
+signature,서명
+deposit,예금하다, 보증금
+withdraw,인출하다, 철회하다
+loan,대출
+expense,비용, 지출
+revenue,수익, 매출
+investment,투자
+currency,통화, 화폐
+retail,소매, 소매의
