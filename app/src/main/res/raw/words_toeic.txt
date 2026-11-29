@@ -1,1 +1,51 @@
 # 원어민 냥이 토익 단어 - 한 줄에 단어 하나 - 영어 다음 쉼표 다음 뜻 - B-14에서 210개를 채운다
+attend,참석하다
+colleague,동료
+deadline,마감 기한
+interview,면접, 인터뷰
+employee,직원, 사원
+employer,고용주
+salary,급여, 월급
+hire,고용하다
+retire,은퇴하다
+submit,제출하다
+review,검토하다, 리뷰
+budget,예산
+receipt,영수증
+attach,첨부하다
+confirm,확인하다
+summary,요약
+presentation,발표
+department,부서
+position,직책, 자리
+extend,연장하다
+urgent,긴급한
+equipment,장비, 설비
+supply,공급, 물품
+director,이사, 감독
+secretary,비서
+contract,계약, 계약서
+draft,초안, 초안을 작성하다
+revise,수정하다, 개정하다
+approve,승인하다
+proposal,제안, 제안서
+conference,회의, 학회
+agenda,의제, 안건
+postpone,연기하다, 미루다
+reschedule,일정을 변경하다
+arrange,준비하다, 주선하다
+reservation,예약
+applicant,지원자
+resume,이력서
+promotion,승진, 홍보
+resign,사직하다, 퇴사하다
+benefit,혜택, 복리후생
+supervisor,감독관, 상사
+supervise,감독하다, 관리하다
+vacancy,공석, 빈자리
+invoice,송장, 청구서
+inquiry,문의, 조사
+notify,통지하다, 알리다
+recipient,수령인, 받는 사람
+handout,유인물, 배포 자료
+participant,참가자
