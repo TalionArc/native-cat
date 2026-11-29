@@ -3,9 +3,11 @@ package com.nativecat;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -14,6 +16,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -33,7 +36,8 @@ import java.time.LocalDate;
  */
 public class SettingsActivity extends AppCompatActivity {
 
-    private static final int REQUEST_NOTIFY = 1;
+    private static final int REQUEST_NOTIFY = 1;        // 알림 미리 보기에서 물었을 때
+    private static final int REQUEST_NOTIFY_SWITCH = 2; // 배고픔 알림 스위치를 켜면서 물었을 때
 
     private GameState state;
     private TextView textExamDate, textMotionInfo;
@@ -84,7 +88,11 @@ public class SettingsActivity extends AppCompatActivity {
             state.setCat3dOn(checked);
         });
         switchMotion.setOnCheckedChangeListener((button, checked) -> state.setBackdropMotionOn(checked));
-        switchAlarm.setOnCheckedChangeListener((button, checked) -> state.setAlarmOn(checked));
+        switchAlarm.setOnCheckedChangeListener((button, checked) -> {
+            if (checked == alarmShownOn()) return; // 화면에 맞춰 표시만 바꿀 때는 저장하지 않는다
+            state.setAlarmOn(checked);
+            if (checked && !notificationsAllowed()) askNotify(REQUEST_NOTIFY_SWITCH); // 알림이 막혀 있으면 허락부터
+        });
         switchAutoFeed.setOnCheckedChangeListener((button, checked) -> {
             state.setAutoFeedOn(checked);
             showAutoBuy();
@@ -95,27 +103,65 @@ public class SettingsActivity extends AppCompatActivity {
         show();
     }
 
-    // 배고픔 알림을 바로 띄워 본다. 안드로이드 13부터는 처음 한 번 알림 권한을 묻는다.
+    // 배고픔 알림을 바로 띄워 본다. 알림이 막혀 있으면 허락부터 받는다.
     private void previewAlarm() {
-        if (Build.VERSION.SDK_INT >= 33
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                   != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFY);
+        if (!notificationsAllowed()) {
+            askNotify(REQUEST_NOTIFY);
             return;
         }
         HungerNotifier.show(this, CatLook.speechFor(1));
+    }
+
+    // 알림을 보낼 수 있는지(안드로이드 13부터의 알림 권한과, 설정 앱에서 앱 알림을 껐는지 둘 다 본다)
+    private boolean notificationsAllowed() {
+        return NotificationManagerCompat.from(this).areNotificationsEnabled();
+    }
+
+    // 배고픔 알림 스위치는 알림을 실제로 보낼 수 있을 때만 켜진 것으로 보인다
+    private boolean alarmShownOn() {
+        return state.alarmOn && notificationsAllowed();
+    }
+
+    // 권한을 아직 물을 수 있으면 묻고, 권한은 있는데 알림이 꺼져 있으면 바로 설정 앱으로 가는 창을 띄운다.
+    // 두 번 거절하면 안드로이드가 권한 창을 더 띄우지 않아 바로 거절로 돌아오고, 그때도 설정 앱 창이 뜬다.
+    private void askNotify(int requestCode) {
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                   != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, requestCode);
+        } else {
+            offerNotificationSettings();
+        }
+    }
+
+    private void offerNotificationSettings() {
+        new AlertDialog.Builder(this)
+                .setTitle("알림이 꺼져 있어요")
+                .setMessage("냥이가 배고플 때 부르려면 휴대폰 설정에서 원어민 냥이 알림을 켜 주세요.")
+                .setPositiveButton("설정 열기", (dialog, which) -> startActivity(
+                        new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())))
+                .setNegativeButton("나중에", null)
+                .show();
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQUEST_NOTIFY) return;
+        if (requestCode != REQUEST_NOTIFY && requestCode != REQUEST_NOTIFY_SWITCH) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            HungerNotifier.show(this, CatLook.speechFor(1));
+            if (requestCode == REQUEST_NOTIFY) HungerNotifier.show(this, CatLook.speechFor(1));
         } else {
-            Toast.makeText(this, "알림을 허용해야 냥이가 부를 수 있어요", Toast.LENGTH_SHORT).show();
+            offerNotificationSettings();
         }
+        show(); // 스위치를 알림을 보낼 수 있는지에 맞춘다
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (switchAlarm != null) show(); // 설정 앱에서 알림을 켜고 돌아오면 스위치를 다시 맞춘다
     }
 
     private void show() {
@@ -130,7 +176,7 @@ public class SettingsActivity extends AppCompatActivity {
         // 폰 설정에서 애니메이션을 껐으면(접근성 "애니메이션 삭제" 등) 켜 두어도 멈춰 있다고 알려 준다
         textMotionInfo.setText(ValueAnimator.areAnimatorsEnabled()
                 ? R.string.settings_motion_info : R.string.settings_motion_info_off);
-        switchAlarm.setChecked(state.alarmOn);
+        switchAlarm.setChecked(alarmShownOn());
         switchAutoFeed.setChecked(state.autoFeedOn);
         switchAutoBuy.setChecked(state.autoBuyOn);
         showAutoBuy();
