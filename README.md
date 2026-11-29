@@ -56,7 +56,3 @@ Android Studio에서 이 저장소를 열고(Clone Repository) Gradle Sync가 �
 | 팀원 C | 진화 규칙, D-day와 하루 분량, 배부름과 기분, 코인과 상점 규칙, 아이템 저장, 배고픔 알림 | `growth/` |
 
 작업 규칙, 브랜치, 작업 카드는 [docs/팀작업.md](docs/팀작업.md)에, 설계와 일정은 [docs/설계.md](docs/설계.md)에 있다.
-
-## 지금 상태
-
-단어장 화면, 오답 노트 화면, 단어장 거르기(카드 B-10~B-13)는 아직 main에 들어오지 않았다.
