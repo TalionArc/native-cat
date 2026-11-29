@@ -78,6 +78,7 @@
                     android:id="@+id/textHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:gravity="center"
                     android:textSize="14sp" />
             </LinearLayout>
 
