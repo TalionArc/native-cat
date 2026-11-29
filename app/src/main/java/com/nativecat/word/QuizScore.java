@@ -1,5 +1,7 @@
 package com.nativecat.word;
 
+import com.nativecat.growth.CoinRules;
+
 /**
  * 퀴즈 한 판의 점수판. 담당: 팀원 B
  * 퀴즈 화면이 답을 낼 때마다 record 를 부르고, 다 풀면 맞힌 수와 번 코인을 보여 준다.
@@ -28,7 +30,8 @@ public class QuizScore {
             wrongCount++;
             combo = 0;
         }
-        // TODO(B-8): 코인을 더한다. 지금은 코인이 늘 0이다.
+        // 연속 정답을 먼저 센 뒤에 불러야, 3개째 정답이 우다다(2배)로 들어간다.
+        coins += CoinRules.reward(correct, correct && isUdada());
     }
 
     /** [B-7] 우다다 중인지. combo 가 UDADA_FROM 이상이면 true */
