@@ -1,6 +1,9 @@
 package com.nativecat.word;
 
 import android.os.Bundle;
+import android.widget.Button;
+import android.widget.ListView;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -17,7 +20,10 @@ import com.nativecat.R;
  */
 public class WrongNoteActivity extends AppCompatActivity {
 
-    // TODO(B-10): 화면에 놓은 것들(제목, 빈 안내, 목록, 닫기 버튼)을 담을 필드를 여기에 만든다.
+    private TextView textTitle;
+    private TextView textEmpty;
+    private ListView listWrong;
+    private Button buttonClose;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,7 +37,13 @@ public class WrongNoteActivity extends AppCompatActivity {
             return insets;
         });
 
-        // TODO(B-10): findViewById 로 찾고, 닫기 버튼을 누르면 finish() 로 화면을 닫는다.
+        textTitle = findViewById(R.id.textTitle);
+        textEmpty = findViewById(R.id.textEmpty);
+        listWrong = findViewById(R.id.listWrong);
+        buttonClose = findViewById(R.id.buttonClose);
+
+        buttonClose.setOnClickListener(v -> finish());
+
         // TODO(B-11): 목록에 틀린 단어를 채우고, 누르면 냥이가 읽어 준다.
     }
 }
