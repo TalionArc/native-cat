@@ -1,6 +1,14 @@
 package com.nativecat.word;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,7 +16,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.nativecat.CatVoice;
+import com.nativecat.GameState;
 import com.nativecat.R;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 단어장 화면. 담당: 팀원 B (B-13)
@@ -17,7 +30,15 @@ import com.nativecat.R;
  */
 public class WordListActivity extends AppCompatActivity {
 
-    // TODO(B-13): 화면에 놓은 것들(제목, 묶음 고르기, 검색창, 목록)을 담을 필드를 여기에 만든다.
+    private TextView textTitle;
+    private RadioGroup groupFilter;
+    private RadioButton radioAll;
+    private RadioButton radioBasic;
+    private RadioButton radioToeic;
+    private EditText editSearch;
+    private ListView listWords;
+    private CatVoice voice;
+    private List<Word> shown = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +52,74 @@ public class WordListActivity extends AppCompatActivity {
             return insets;
         });
 
-        // TODO(B-13): findViewById 로 찾고, 목록을 보여 주고, 묶음을 고르거나 검색어를 칠 때마다 다시 보여 준다.
+        textTitle = findViewById(R.id.textTitle);
+        groupFilter = findViewById(R.id.groupFilter);
+        radioAll = findViewById(R.id.radioAll);
+        radioBasic = findViewById(R.id.radioBasic);
+        radioToeic = findViewById(R.id.radioToeic);
+        editSearch = findViewById(R.id.editSearch);
+        listWords = findViewById(R.id.listWords);
+
+        voice = new CatVoice(this, talking -> { });
+
+        showList();
+
+        groupFilter.setOnCheckedChangeListener((group, checkedId) -> showList());
+
+        editSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                showList();
+            }
+        });
+
+        listWords.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < shown.size()) {
+                voice.speak(shown.get(position).english);
+            }
+        });
+    }
+
+    private String selectedGroup() {
+        if (radioBasic.isChecked()) {
+            return Word.BASIC;
+        }
+        if (radioToeic.isChecked()) {
+            return Word.TOEIC;
+        }
+        return WordFilter.ALL;
+    }
+
+    private void showList() {
+        GameState state = GameState.get(this);
+        String group = selectedGroup();
+        String query = editSearch.getText() != null ? editSearch.getText().toString() : "";
+
+        shown = WordFilter.filter(state.words, group, query);
+        textTitle.setText("단어장 " + shown.size() + "개");
+
+        List<String> lines = new ArrayList<>();
+        for (Word word : shown) {
+            String prefix = state.isLearned(word) ? "✓ " : "";
+            lines.add(prefix + word.english + " - " + word.meaning);
+        }
+
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, lines);
+        listWords.setAdapter(adapter);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (voice != null) {
+            voice.shutdown();
+        }
     }
 }
