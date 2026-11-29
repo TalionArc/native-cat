@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘(적응형). 민트 바탕에 냥이 얼굴. 얼굴 그림은 cat_head.png 를 정사각 칸 가운데 50% 크기로 옮긴 것이라
+     동그라미나 둥근 네모로 잘려도 귀가 안 잘린다. 담당: 팀원 A -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/mint" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

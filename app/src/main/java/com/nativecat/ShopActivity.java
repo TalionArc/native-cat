@@ -46,7 +46,9 @@ public class ShopActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.shop), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             int pad = Math.round(16 * getResources().getDisplayMetrics().density); // 16dp
-            v.setPadding(bars.left + pad, bars.top + pad, bars.right + pad, bars.bottom + pad);
+            // 아래 여백은 격자 안쪽에 줘서(clipToPadding=false) 칸이 내비게이션 바 위에서 평평하게 잘리지 않게 한다
+            v.setPadding(bars.left + pad, bars.top + pad, bars.right + pad, 0);
+            findViewById(R.id.gridShop).setPadding(0, 0, 0, bars.bottom + pad);
             return insets;
         });
 

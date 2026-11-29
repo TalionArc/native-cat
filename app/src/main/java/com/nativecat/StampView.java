@@ -71,6 +71,16 @@ public class StampView extends View {
         invalidate();
     }
 
+    /** 애니메이션 없이 다 찍힌 자국만 보여 준다(화면을 돌려 결과 화면을 다시 띄울 때). 소리와 진동도 없다. */
+    public void showStamped() {
+        onStamped = null;
+        startMillis = SystemClock.uptimeMillis() - (long) (DONE * 1000) - 1;
+        angle = random.nextFloat() * 24f - 12f;
+        presses = 2;
+        burst = true;
+        invalidate();
+    }
+
     /** "뽕"이 퍼지기 시작할 때 부를 일(효과음). */
     public void setOnBurst(Runnable onBurst) {
         this.onBurst = onBurst;

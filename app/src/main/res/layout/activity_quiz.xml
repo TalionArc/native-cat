@@ -28,6 +28,19 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+            <!-- 몇 번째 문제인지 막대로도 보인다 -->
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressQuiz"
+                android:layout_width="180dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                app:indicatorColor="@color/peach"
+                app:indicatorTrackGapSize="0dp"
+                app:trackColor="@color/peach_light"
+                app:trackCornerRadius="4dp"
+                app:trackStopIndicatorSize="0dp"
+                app:trackThickness="8dp" />
+
             <!-- 냥이와 받은 코인(오른쪽 위에서 톡 떠오른다). 우다다 중에는 이 틀째 좌우로 뛰어다닌다 -->
             <FrameLayout
                 android:id="@+id/groupQuizCat"
@@ -62,6 +75,7 @@
                 android:id="@+id/textPrompt"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:defaultFocusHighlightEnabled="false"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:textSize="32sp"
@@ -120,11 +134,16 @@
                     android:id="@+id/editSpelling"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:gravity="center"
                     android:hint="@string/spelling_hint"
                     android:imeOptions="actionDone"
                     android:importantForAutofill="no"
                     android:inputType="textVisiblePassword|textNoSuggestions"
-                    android:maxLines="1" />
+                    android:maxLines="1"
+                    android:minHeight="56dp"
+                    android:paddingHorizontal="16dp"
+                    android:textSize="22sp" />
 
                 <Button
                     android:id="@+id/buttonCheck"

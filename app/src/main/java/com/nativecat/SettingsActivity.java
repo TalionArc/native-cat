@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -53,7 +54,11 @@ public class SettingsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_settings);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settings), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            // 아래 여백은 스크롤 안쪽 내용에 줘서 내비게이션 바 뒤까지 스크롤되고, 끝까지 내리면 마지막 줄이 바 위에 온다
+            v.setPadding(bars.left, bars.top, bars.right, 0);
+            View content = ((ViewGroup) v).getChildAt(0);
+            int pad = Math.round(24 * getResources().getDisplayMetrics().density); // 레이아웃의 24dp
+            content.setPadding(pad, pad, pad, pad + bars.bottom);
             return insets;
         });
 
