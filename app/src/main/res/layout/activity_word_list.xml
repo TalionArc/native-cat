@@ -15,11 +15,57 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- TODO(B-13): 이 안내 글을 지우고 제목, 묶음 고르기, 검색창, 목록을 놓는다. -->
         <TextView
+            android:id="@+id/textTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="단어장 화면은 B-13에서 만든다" />
+            android:text="단어장"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/groupFilter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/radioAll"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="전체" />
+
+            <RadioButton
+                android:id="@+id/radioBasic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="기본" />
+
+            <RadioButton
+                android:id="@+id/radioToeic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="토익" />
+        </RadioGroup>
+
+        <EditText
+            android:id="@+id/editSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="영어나 뜻으로 찾기"
+            android:inputType="text" />
+
+        <ListView
+            android:id="@+id/listWords"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1" />
 
     </LinearLayout>
 </FrameLayout>
