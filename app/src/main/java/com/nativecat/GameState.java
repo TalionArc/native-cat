@@ -97,6 +97,7 @@ public class GameState {
     private LocalDate hintDeclined;  // 자동 먹기 안내에 "나중에"를 누른 날
     private LocalDate lastNotified;  // 배고픔 알림을 마지막으로 보낸 날
     private boolean notifyAsked;     // 알림 권한을 이미 물어봤는지
+    private boolean welcomed;        // 처음 켰을 때 안내 말풍선을 보여 줬는지
     private final StampBook stamps = new StampBook(); // 출석 도장판: 퀴즈를 다 푼 날(C 제안 ①)
 
     private GameState(Context context) {
@@ -377,6 +378,16 @@ public class GameState {
         save();
     }
 
+    /** 처음 켠 사람인지. 안내 말풍선을 아직 안 봤고 외운 단어도 없을 때만 그렇다(예전부터 쓰던 사람에게는 띄우지 않는다). */
+    public synchronized boolean needsWelcome() {
+        return !welcomed && learnedCount() == 0;
+    }
+
+    public synchronized void setWelcomed() {
+        welcomed = true;
+        save();
+    }
+
     public synchronized int daysLeft() {
         return StudyPlan.daysLeft(LocalDate.now(), examDate);
     }
@@ -491,6 +502,7 @@ public class GameState {
                 .putString("hintDeclined", hintDeclined == null ? "" : hintDeclined.toString())
                 .putString("lastNotified", lastNotified == null ? "" : lastNotified.toString())
                 .putBoolean("notifyAsked", notifyAsked)
+                .putBoolean("welcomed", welcomed)
                 .putString("examDate", examDate.toString())
                 .putString("today", today.toString())
                 .putInt("todayCorrect", todayCorrect)
@@ -542,6 +554,7 @@ public class GameState {
         List<LocalDate> notified = parseDays(prefs.getString("lastNotified", ""));
         lastNotified = notified.isEmpty() ? null : notified.get(0);
         notifyAsked = prefs.getBoolean("notifyAsked", false);
+        welcomed = prefs.getBoolean("welcomed", false);
     }
 
     private static String joinDays(List<LocalDate> days) {
