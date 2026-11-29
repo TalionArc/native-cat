@@ -4,8 +4,14 @@ import android.Manifest;
 import android.animation.ValueAnimator;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
@@ -261,7 +267,7 @@ public class QuizActivity extends AppCompatActivity {
         if (index % 3 == 2) { // 세 문제마다 한 번은 철자 쓰기
             question = null;
             textPrompt.setText(word.meaning);
-            textHint.setText("영어로 써 주세요");
+            textHint.setText(spellingHint(word.english));
             groupChoices.setVisibility(View.GONE);
             groupSpelling.setVisibility(View.VISIBLE);
             editSpelling.setText("");
@@ -278,6 +284,26 @@ public class QuizActivity extends AppCompatActivity {
             // 철자 쓰기 문제는 읽으면 답이 되므로 뜻 고르기 문제만 먼저 읽는다. 화면을 돌려 되살릴 때는 다시 읽지 않는다.
             if (!restoring) voice.speak(word.english);
         }
+    }
+
+    // 철자 쓰기 힌트. 처음 보는 단어도 풀 수 있게 첫 글자와 글자 수를 보여 준다.
+    // memory 면 첫 줄 "m _ _ _ _ _"(크게, 고정폭 글꼴), 둘째 줄 "영어 6글자로 써 주세요".
+    private static CharSequence spellingHint(String english) {
+        StringBuilder blanks = new StringBuilder();
+        int letters = 0;
+        for (int i = 0; i < english.length(); i++) {
+            char c = english.charAt(i);
+            if (Character.isLetter(c)) letters++;
+            if (i > 0) blanks.append(' ');
+            blanks.append(i == 0 || !Character.isLetter(c) ? c : '_');
+        }
+        SpannableStringBuilder hint = new SpannableStringBuilder(blanks);
+        int end = hint.length();
+        hint.setSpan(new RelativeSizeSpan(1.5f), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        hint.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        hint.setSpan(new TypefaceSpan("monospace"), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        hint.append("\n영어 ").append(String.valueOf(letters)).append("글자로 써 주세요");
+        return hint;
     }
 
     private void showChoices() {
