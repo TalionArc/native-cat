@@ -1,6 +1,11 @@
 package com.nativecat;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,16 +16,19 @@ import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.nativecat.growth.ShopRules;
 
 /**
  * 상점. 사료, 간식, 실뭉치, 캣타워, 꾸미기, 냥이 방 배경을 2열 격자(GridView)로 판다. 담당: 팀원 A
  * 살 수 있는지와 사고 남는 코인은 C-10(ShopRules), 가진 것 저장은 C-11, C-12(ItemSave)가 맡는다.
- * 코인이 모자란 물건은 흐리게 보인다. 산 꾸미기는 누를 때마다 입히고 벗기고, 가진 배경은 누르면 방에 깐다.
+ * 코인이 모자란 물건은 그림만 흐리게 하고 가격 옆에 몇 코인 모자란지 쓴다. 누르면 퀴즈로 가는 띠가 뜬다.
+ * 산 꾸미기는 누를 때마다 입히고 벗기고, 가진 배경은 누르면 방에 깐다.
  */
 public class ShopActivity extends AppCompatActivity {
 
@@ -28,6 +36,7 @@ public class ShopActivity extends AppCompatActivity {
     private TextView textCoins, textSpeech;
     private CatActor shopCat;   // 3D 냥이나 지금 냥이
     private ShopAdapter adapter;
+    private GridView grid;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,7 +58,7 @@ public class ShopActivity extends AppCompatActivity {
         textSpeech.setText("뭘 사 줄 거냥?");
 
         adapter = new ShopAdapter();
-        GridView grid = findViewById(R.id.gridShop);
+        grid = findViewById(R.id.gridShop);
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((parent, view, position, id) -> tapped(ShopItem.ALL.get(position)));
         refresh();
@@ -98,6 +107,7 @@ public class ShopActivity extends AppCompatActivity {
         int result = state.buy(item);
         if (result == GameState.NOT_ENOUGH) {
             textSpeech.setText("코인이 모자라다냥. 퀴즈 풀고 오자냥!");
+            showQuizShortcut(item.price - state.coins());
         } else if (result == GameState.BOUGHT) {
             shopCat.cheer();
             if (item.kind == ShopItem.FOOD) {
@@ -116,6 +126,19 @@ public class ShopActivity extends AppCompatActivity {
             }
         }
         refresh();
+    }
+
+    // 코인이 모자랄 때 아래에 띠를 띄워 바로 퀴즈로 가게 한다. 상점은 닫아서 퀴즈를 마치면 냥이 방으로 돌아간다.
+    private void showQuizShortcut(int need) {
+        Snackbar bar = Snackbar.make(grid, "코인이 " + need + "개 더 있어야 살 수 있어요", Snackbar.LENGTH_LONG)
+                .setAction("퀴즈 풀러 가기", v -> {
+                    startActivity(new Intent(this, QuizActivity.class));
+                    finish();
+                });
+        bar.setBackgroundTint(ContextCompat.getColor(this, R.color.ink));
+        bar.setTextColor(ContextCompat.getColor(this, R.color.cream));
+        bar.setActionTextColor(ContextCompat.getColor(this, R.color.peach));
+        bar.show();
     }
 
     /** 상점 칸을 만든다. 물건 목록은 ShopItem.ALL 이다. */
@@ -168,8 +191,20 @@ public class ShopActivity extends AppCompatActivity {
                         ItemArt.icon(view.getContext(), "coin", 16), null, null, null);
                 price.setText(String.valueOf(item.price));
             }
-            // 코인이 모자라면 흐리게 (이미 가진 꾸미기는 언제든 입을 수 있어서 그대로)
-            view.setAlpha(owned || ShopRules.canBuy(state.coins(), item.price) ? 1f : 0.45f);
+            // 코인이 모자라면 그림만 흐리게 하고 가격 옆에 몇 코인 모자란지 작게 쓴다(글자는 읽히게 둔다).
+            // 이미 가진 꾸미기는 언제든 입을 수 있어서 그대로.
+            boolean cantBuy = !owned && !ShopRules.canBuy(state.coins(), item.price);
+            image.setAlpha(cantBuy ? 0.4f : 1f);
+            int need = item.price - state.coins();
+            if (cantBuy && need > 0) {
+                SpannableStringBuilder text = new SpannableStringBuilder(String.valueOf(item.price));
+                int start = text.length();
+                text.append(" (").append(String.valueOf(need)).append("코인 모자라요)");
+                text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(view.getContext(), R.color.peach_dark)),
+                        start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                price.setText(text);
+            }
             return view;
         }
     }
