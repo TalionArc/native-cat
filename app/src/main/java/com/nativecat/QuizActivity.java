@@ -1,6 +1,7 @@
 package com.nativecat;
 
 import android.Manifest;
+import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -30,6 +31,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.nativecat.word.AnswerChecker;
 import com.nativecat.word.Question;
 import com.nativecat.word.QuizMaker;
@@ -76,6 +78,7 @@ public class QuizActivity extends AppCompatActivity {
     private ColorStateList choiceTint, choiceText; // 보기 버튼의 원래 색. 다음 문제에서 되돌린다.
 
     private ScrollView scrollQuiz;
+    private LinearProgressIndicator progressQuiz;
     private TextView textProgress, textPrompt, textHint, textResult;
     private CatActor catView;   // 3D 냥이나 지금 냥이
     private View groupChoices, groupSpelling;
@@ -111,6 +114,7 @@ public class QuizActivity extends AppCompatActivity {
         state = GameState.get(this);
         scrollQuiz = findViewById(R.id.scrollQuiz);
         textProgress = findViewById(R.id.textProgress);
+        progressQuiz = findViewById(R.id.progressQuiz);
         textPrompt = findViewById(R.id.textPrompt);
         textHint = findViewById(R.id.textHint);
         textResult = findViewById(R.id.textResult);
@@ -275,6 +279,8 @@ public class QuizActivity extends AppCompatActivity {
         boolean review = reviewWords.contains(word.english);
         answered = false;
         textProgress.setText((index + 1) + " / " + quizWords.size());
+        progressQuiz.setMax(quizWords.size());
+        progressQuiz.setProgressCompat(index + 1, !restoring);
         catView.setStage(state.shownStage()); // 새 단계는 냥이 방에서 진화 연출을 본 뒤에 보여 준다
         textResult.setText("");
         buttonNext.setVisibility(View.GONE);
@@ -353,6 +359,11 @@ public class QuizActivity extends AppCompatActivity {
 
     private void checkSpelling() {
         if (answered) return;
+        if (editSpelling.getText().toString().trim().isEmpty()) { // 아무것도 안 쓰고 내면 오답으로 치지 않고 칸만 흔든다
+            ObjectAnimator.ofFloat(editSpelling, View.TRANSLATION_X, 0f, 18f, -18f, 12f, -12f, 6f, 0f)
+                    .setDuration(350).start();
+            return;
+        }
         picked = -1;
         Word word = quizWords.get(index);
         finishAnswer(AnswerChecker.isCorrectSpelling(editSpelling.getText().toString(), word), word.english);
@@ -447,12 +458,18 @@ public class QuizActivity extends AppCompatActivity {
         textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요\n코인 +"
                 + score.coins() + "개" + goalLine + attend);
         groupDone.setVisibility(View.VISIBLE);
-        stampView.stamp(() -> {
+        Runnable reveal = () -> {
             textDone.setVisibility(View.VISIBLE);
             buttonFeed.setVisibility(View.VISIBLE);
             buttonDone.setVisibility(View.VISIBLE);
             askNotifyPermission();
-        });
+        };
+        if (restoring) { // 화면을 돌려 다시 띄울 때는 도장을 다시 찍지 않는다("뽕" 소리도 안 낸다)
+            stampView.showStamped();
+            reveal.run();
+        } else {
+            stampView.stamp(reveal);
+        }
     }
 
     // 퀴즈 끝 화면에서 바로 사료 하나를 준다. 도장 자리에 냥이가 나와서 먹는다.

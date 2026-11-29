@@ -40,7 +40,9 @@ public class CollectionActivity extends AppCompatActivity {
         setContentView(R.layout.activity_collection);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.collection), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left + 16 * dp(), bars.top + 16 * dp(), bars.right + 16 * dp(), bars.bottom + 16 * dp());
+            // 아래 여백은 격자 안쪽에 줘서(clipToPadding=false) 칸이 내비게이션 바 위에서 평평하게 잘리지 않게 한다
+            v.setPadding(bars.left + 16 * dp(), bars.top + 16 * dp(), bars.right + 16 * dp(), 0);
+            findViewById(R.id.gridStages).setPadding(0, 0, 0, bars.bottom + 16 * dp());
             return insets;
         });
 
