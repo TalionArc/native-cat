@@ -1,1 +1,211 @@
 # 원어민 냥이 토익 단어 - 한 줄에 단어 하나 - 영어 다음 쉼표 다음 뜻 - B-14에서 210개를 채운다
+attend,참석하다
+colleague,동료
+deadline,마감 기한
+interview,면접, 인터뷰
+employee,직원, 사원
+employer,고용주
+salary,급여, 월급
+hire,고용하다
+retire,은퇴하다
+submit,제출하다
+review,검토하다, 리뷰
+budget,예산
+receipt,영수증
+attach,첨부하다
+confirm,확인하다
+summary,요약
+presentation,발표
+department,부서
+position,직책, 자리
+extend,연장하다
+urgent,긴급한
+equipment,장비, 설비
+supply,공급, 물품
+director,이사, 감독
+secretary,비서
+contract,계약, 계약서
+draft,초안, 초안을 작성하다
+revise,수정하다, 개정하다
+approve,승인하다
+proposal,제안, 제안서
+conference,회의, 학회
+agenda,의제, 안건
+postpone,연기하다, 미루다
+reschedule,일정을 변경하다
+arrange,준비하다, 주선하다
+reservation,예약
+applicant,지원자
+resume,이력서
+promotion,승진, 홍보
+resign,사직하다, 퇴사하다
+benefit,혜택, 복리후생
+supervisor,감독관, 상사
+supervise,감독하다, 관리하다
+vacancy,공석, 빈자리
+invoice,송장, 청구서
+inquiry,문의, 조사
+notify,통지하다, 알리다
+recipient,수령인, 받는 사람
+handout,유인물, 배포 자료
+participant,참가자
+branch,지점, 지사
+headquarters,본사
+personnel,인사과, 직원
+orientation,오리엔테이션, 연수
+qualification,자격, 자격 요건
+reference,추천서, 참고
+relocate,이전하다, 옮기다
+assign,배정하다, 할당하다
+delegate,위임하다
+overtime,초과 근무, 야근
+evaluation,평가
+performance,성과, 실적
+priority,우선순위
+accomplish,성취하다, 완수하다
+coordinate,조정하다, 조율하다
+collaborate,협력하다, 협업하다
+negotiate,협상하다
+mandatory,의무적인, 필수의
+eligible,자격이 있는
+temporary,임시의
+permanent,영구적인, 정규의
+flexible,유연한
+efficient,효율적인
+quarterly,분기의, 분기마다
+enclose,동봉하다
+tentative,잠정적인, 임시의
+tax,세금
+discount,할인, 할인하다
+profit,이익, 수익
+purchase,구매하다, 구매
+delivery,배달, 배송
+refund,환불, 환불하다
+cashier,계산원
+consumer,소비자
+survey,설문 조사
+complaint,불만, 항의
+apologize,사과하다
+satisfaction,만족
+advertisement,광고
+target,목표, 대상으로 삼다
+launch,출시하다, 출시
+signature,서명
+deposit,예금하다, 보증금
+withdraw,인출하다, 철회하다
+loan,대출
+expense,비용, 지출
+revenue,수익, 매출
+investment,투자
+currency,통화, 화폐
+retail,소매, 소매의
+wholesale,도매, 도매의
+shipment,선적, 배송
+merchandise,상품
+inventory,재고, 재고 목록
+warranty,보증, 보증서
+brochure,소책자, 브로슈어
+campaign,캠페인, 판촉 활동
+competitor,경쟁사, 경쟁자
+bargain,특가품, 협상하다
+inconvenience,불편, 불편을 끼치다
+compensation,보상, 배상
+patron,단골손님, 후원자
+clearance,재고 정리, 허가
+clause,조항
+renewal,갱신, 연장
+terminate,종료하다, 해지하다
+expire,만료되다
+obligation,의무, 책임
+penalty,불이익, 벌금
+liable,책임이 있는
+supplier,공급업체
+quotation,견적, 견적서
+reimburse,상환하다, 변제하다
+overdue,기한이 지난, 연체된
+installment,할부
+transaction,거래
+fiscal,회계의, 재정의
+forecast,예측, 전망하다
+acquire,인수하다, 취득하다
+subscription,구독, 가입
+defective,결함이 있는
+audit,감사, 회계 감사
+asset,자산
+deficit,적자, 부족액
+surplus,흑자, 잉여
+dividend,배당금
+mortgage,주택 담보 대출
+passport,여권
+tourist,관광객
+destination,목적지
+departure,출발
+luggage,수하물, 짐
+souvenir,기념품
+vehicle,차량, 운송 수단
+fare,요금, 운임
+commute,통근하다, 통근
+shuttle,셔틀버스, 왕복 운행하다
+cruise,유람선 여행, 순항하다
+pedestrian,보행자
+accommodation,숙박 시설
+itinerary,여행 일정표
+voucher,바우처, 상품권
+layover,경유, 경유지 체류
+excursion,소풍, 짧은 여행
+detour,우회, 우회로
+congestion,혼잡, 정체
+intersection,교차로
+cargo,화물
+manufacture,제조하다, 제조
+assembly,조립, 집회
+machinery,기계류
+inspect,점검하다, 검사하다
+warehouse,창고
+output,생산량, 출력
+conveyor,컨베이어
+prototype,시제품, 원형
+component,부품, 구성 요소
+maintenance,유지 보수
+durable,내구성이 있는
+hazard,위험, 위험 요소
+entrance,입구
+basement,지하실
+corridor,복도
+facility,시설
+construction,건설, 공사
+renovate,개조하다, 보수하다
+venue,장소, 행사장
+blueprint,청사진, 설계도
+ventilation,환기, 통풍
+premises,구내, 건물 부지
+demolish,철거하다
+plumbing,배관, 배관 설비
+festival,축제
+ceremony,식, 의식
+exhibition,전시회
+registration,등록
+rehearsal,리허설, 예행연습
+banquet,연회
+keynote,기조연설, 기조의
+auditorium,강당
+ambulance,구급차
+pharmacy,약국
+clinic,클리닉, 병원
+vaccine,백신
+allergy,알레르기
+symptom,증상
+surgery,수술
+recovery,회복
+fatigue,피로
+nutrition,영양
+prescription,처방전, 처방
+dosage,복용량, 투여량
+pollution,오염
+recycle,재활용하다
+renewable,재생 가능한
+conserve,아끼다, 보존하다
+emission,배출, 배출가스
+habitat,서식지
+drought,가뭄
+landfill,매립지
