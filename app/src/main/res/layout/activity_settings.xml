@@ -247,6 +247,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
+            android:textColor="@color/peach_dark"
             android:text="@string/settings_alarm_preview" />
 
         <!-- 알아서 먹기 (기본 꺼짐)와 그 아래 코인으로 사 먹기 (기본 꺼짐, 알아서 먹기를 켜야 고를 수 있다) -->
