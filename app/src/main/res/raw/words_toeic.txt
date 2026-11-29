@@ -149,3 +149,63 @@ shuttle,셔틀버스, 왕복 운행하다
 cruise,유람선 여행, 순항하다
 pedestrian,보행자
 accommodation,숙박 시설
+itinerary,여행 일정표
+voucher,바우처, 상품권
+layover,경유, 경유지 체류
+excursion,소풍, 짧은 여행
+detour,우회, 우회로
+congestion,혼잡, 정체
+intersection,교차로
+cargo,화물
+manufacture,제조하다, 제조
+assembly,조립, 집회
+machinery,기계류
+inspect,점검하다, 검사하다
+warehouse,창고
+output,생산량, 출력
+conveyor,컨베이어
+prototype,시제품, 원형
+component,부품, 구성 요소
+maintenance,유지 보수
+durable,내구성이 있는
+hazard,위험, 위험 요소
+entrance,입구
+basement,지하실
+corridor,복도
+facility,시설
+construction,건설, 공사
+renovate,개조하다, 보수하다
+venue,장소, 행사장
+blueprint,청사진, 설계도
+ventilation,환기, 통풍
+premises,구내, 건물 부지
+demolish,철거하다
+plumbing,배관, 배관 설비
+festival,축제
+ceremony,식, 의식
+exhibition,전시회
+registration,등록
+rehearsal,리허설, 예행연습
+banquet,연회
+keynote,기조연설, 기조의
+auditorium,강당
+ambulance,구급차
+pharmacy,약국
+clinic,클리닉, 병원
+vaccine,백신
+allergy,알레르기
+symptom,증상
+surgery,수술
+recovery,회복
+fatigue,피로
+nutrition,영양
+prescription,처방전, 처방
+dosage,복용량, 투여량
+pollution,오염
+recycle,재활용하다
+renewable,재생 가능한
+conserve,아끼다, 보존하다
+emission,배출, 배출가스
+habitat,서식지
+drought,가뭄
+landfill,매립지
