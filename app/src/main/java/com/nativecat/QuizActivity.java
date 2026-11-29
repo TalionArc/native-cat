@@ -413,8 +413,14 @@ public class QuizActivity extends AppCompatActivity {
             int streak = state.stamps().streak(LocalDate.now());
             attend = streak >= 2 ? "\n출석 도장판에 찍었어요 (" + streak + "일 연속)" : "\n출석 도장판에 찍었어요";
         }
+        // 냥이 방 위 칩의 "오늘 N / M단어"와 같은 수를 결과에도 보여 준다(새로 맞힌 단어 수와 오늘 목표).
+        int learnedToday = state.learnedToday();
+        int goal = state.dailyGoal();
+        String goalLine = goal <= 0 ? ""
+                : learnedToday >= goal ? "\n오늘 목표 달성! (" + learnedToday + " / " + goal + "단어)"
+                : "\n오늘 목표 " + learnedToday + " / " + goal + "단어";
         textDone.setText("젤리 도장 꾹!\n" + quizWords.size() + "문제 중 " + correctCount + "개 맞혔어요\n코인 +"
-                + score.coins() + "개" + attend);
+                + score.coins() + "개" + goalLine + attend);
         groupDone.setVisibility(View.VISIBLE);
         stampView.stamp(() -> {
             textDone.setVisibility(View.VISIBLE);
