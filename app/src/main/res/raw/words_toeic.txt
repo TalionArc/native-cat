@@ -99,3 +99,53 @@ revenue,수익, 매출
 investment,투자
 currency,통화, 화폐
 retail,소매, 소매의
+wholesale,도매, 도매의
+shipment,선적, 배송
+merchandise,상품
+inventory,재고, 재고 목록
+warranty,보증, 보증서
+brochure,소책자, 브로슈어
+campaign,캠페인, 판촉 활동
+competitor,경쟁사, 경쟁자
+bargain,특가품, 협상하다
+inconvenience,불편, 불편을 끼치다
+compensation,보상, 배상
+patron,단골손님, 후원자
+clearance,재고 정리, 허가
+clause,조항
+renewal,갱신, 연장
+terminate,종료하다, 해지하다
+expire,만료되다
+obligation,의무, 책임
+penalty,불이익, 벌금
+liable,책임이 있는
+supplier,공급업체
+quotation,견적, 견적서
+reimburse,상환하다, 변제하다
+overdue,기한이 지난, 연체된
+installment,할부
+transaction,거래
+fiscal,회계의, 재정의
+forecast,예측, 전망하다
+acquire,인수하다, 취득하다
+subscription,구독, 가입
+defective,결함이 있는
+audit,감사, 회계 감사
+asset,자산
+deficit,적자, 부족액
+surplus,흑자, 잉여
+dividend,배당금
+mortgage,주택 담보 대출
+passport,여권
+tourist,관광객
+destination,목적지
+departure,출발
+luggage,수하물, 짐
+souvenir,기념품
+vehicle,차량, 운송 수단
+fare,요금, 운임
+commute,통근하다, 통근
+shuttle,셔틀버스, 왕복 운행하다
+cruise,유람선 여행, 순항하다
+pedestrian,보행자
+accommodation,숙박 시설
