@@ -7,6 +7,8 @@
     <color name="mint">#9EDFC8</color>
     <color name="yellow">#F6D37A</color>
     <color name="ink">#4A3B32</color>
+    <!-- 흰 바탕과 크림 바탕 위 글자 단추용 진한 주황(흰 바탕 대비 5.3:1, 복숭아색은 1.7:1이라 잘 안 읽혔다) -->
+    <color name="peach_dark">#A9531F</color>
     <color name="white">#FFFFFF</color>
     <!-- 퀴즈 답을 낸 뒤: 정답 보기(연두)와 고른 오답 보기(분홍), 결과 글(크림 바탕에서 대비 4.5:1 넘게) -->
     <color name="right_bg">#C5E8A5</color>
