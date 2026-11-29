@@ -11,6 +11,16 @@
         <item name="colorOnSurface">@color/ink</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/ink</item>
+        <!-- Material3 기본값의 보라 기운(메뉴 판, 꺼진 스위치, 단추 테두리)을 크림과 갈색 계열로 -->
+        <item name="colorSurfaceContainerLowest">@color/white</item>
+        <item name="colorSurfaceContainerLow">#FFF9F0</item>
+        <item name="colorSurfaceContainer">#FFF0E0</item>
+        <item name="colorSurfaceContainerHigh">#FFE8D6</item>
+        <item name="colorSurfaceContainerHighest">#F1E6DA</item>
+        <item name="colorSurfaceVariant">#F1E6DA</item>
+        <item name="colorOnSurfaceVariant">#6E5C50</item>
+        <item name="colorOutline">#B8A89C</item>
+        <item name="colorOutlineVariant">#E6D8CA</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.NativeCat.Dialog</item>
         <item name="android:datePickerDialogTheme">@style/ThemeOverlay.NativeCat.DatePicker</item>
