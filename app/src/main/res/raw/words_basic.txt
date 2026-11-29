@@ -39,3 +39,53 @@ promise,약속, 약속하다
 run,달리다, 운영하다
 tail,꼬리
 zero,영
+mountain,산
+island,섬
+library,도서관
+airport,공항
+bridge,다리
+farmer,농부
+wallet,지갑
+museum,박물관
+vacation,방학, 휴가
+neighbor,이웃
+difficult,어려운
+empty,빈, 비어 있는
+famous,유명한
+delicious,맛있는
+dangerous,위험한
+useful,유용한
+tiny,아주 작은
+strange,이상한, 낯선
+expensive,비싼
+lonely,외로운
+honest,정직한
+arrive,도착하다
+invite,초대하다
+explain,설명하다
+collect,모으다, 수집하다
+receive,받다
+repair,수리하다
+cancel,취소하다
+deliver,배달하다
+divide,나누다
+protect,보호하다
+discover,발견하다
+compare,비교하다
+exchange,교환하다
+reduce,줄이다
+accident,사고
+advice,충고, 조언
+passenger,승객
+tradition,전통
+polite,예의 바른
+nervous,긴장되는, 불안한
+similar,비슷한
+comfortable,편안한
+ancient,고대의
+generous,관대한, 인심 좋은
+usually,보통, 대개
+already,이미, 벌써
+finally,마침내, 드디어
+suddenly,갑자기
+carefully,조심스럽게
