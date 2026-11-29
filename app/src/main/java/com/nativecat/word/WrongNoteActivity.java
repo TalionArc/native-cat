@@ -1,6 +1,11 @@
 package com.nativecat.word;
 
 import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.ListView;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,7 +13,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.nativecat.CatVoice;
+import com.nativecat.GameState;
 import com.nativecat.R;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 오답 노트 화면. 담당: 팀원 B (B-10 화면 배치, B-11 목록 채우기)
@@ -17,7 +27,11 @@ import com.nativecat.R;
  */
 public class WrongNoteActivity extends AppCompatActivity {
 
-    // TODO(B-10): 화면에 놓은 것들(제목, 빈 안내, 목록, 닫기 버튼)을 담을 필드를 여기에 만든다.
+    private TextView textTitle;
+    private TextView textEmpty;
+    private ListView listWrong;
+    private Button buttonClose;
+    private CatVoice voice;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,7 +45,45 @@ public class WrongNoteActivity extends AppCompatActivity {
             return insets;
         });
 
-        // TODO(B-10): findViewById 로 찾고, 닫기 버튼을 누르면 finish() 로 화면을 닫는다.
-        // TODO(B-11): 목록에 틀린 단어를 채우고, 누르면 냥이가 읽어 준다.
+        textTitle = findViewById(R.id.textTitle);
+        textEmpty = findViewById(R.id.textEmpty);
+        listWrong = findViewById(R.id.listWrong);
+        buttonClose = findViewById(R.id.buttonClose);
+
+        buttonClose.setOnClickListener(v -> finish());
+
+        // 1. 목록 채우기
+        List<Word> words = GameState.get(this).wrongNote.all();
+        textTitle.setText("오답 노트 " + words.size() + "개");
+
+        if (words.isEmpty()) {
+            textEmpty.setVisibility(View.VISIBLE);
+            listWrong.setVisibility(View.GONE);
+        } else {
+            textEmpty.setVisibility(View.GONE);
+            listWrong.setVisibility(View.VISIBLE);
+        }
+
+        List<String> lines = new ArrayList<>();
+        for (Word word : words) {
+            lines.add(word.english + " - " + word.meaning);
+        }
+
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, lines);
+        listWrong.setAdapter(adapter);
+
+        // 2. 누르면 읽어 주기
+        voice = new CatVoice(this, talking -> { });
+        listWrong.setOnItemClickListener((parent, view, position, id) ->
+                voice.speak(words.get(position).english));
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (voice != null) {
+            voice.shutdown();
+        }
     }
 }

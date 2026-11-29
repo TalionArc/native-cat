@@ -15,11 +15,35 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- TODO(B-10): 이 안내 글을 지우고 제목, 빈 안내, 목록, 닫기 버튼을 놓는다. -->
         <TextView
+            android:id="@+id/textTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="오답 노트 화면은 B-10에서 만든다" />
+            android:text="오답 노트"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/textEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="틀린 단어가 없어요"
+            android:visibility="gone" />
+
+        <ListView
+            android:id="@+id/listWrong"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/buttonClose"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="닫기" />
 
     </LinearLayout>
 </FrameLayout>

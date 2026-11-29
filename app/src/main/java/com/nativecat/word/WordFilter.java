@@ -20,7 +20,40 @@ public class WordFilter {
      * 예: ("기본", "app") → apple, ("전체", "고양") → cat
      */
     public static List<Word> filter(List<Word> words, String group, String query) {
-        // TODO(B-12): 위 규칙대로 거른다. 지금은 가짜로 거르지 않고 전부 돌려준다.
-        return new ArrayList<>(words);
+        List<Word> result = new ArrayList<>();
+        if (words == null) {
+            return result;
+        }
+
+        boolean filterByGroup = group != null && !ALL.equals(group);
+        String trimmedQuery = (query == null) ? "" : query.trim();
+        boolean hasQuery = !trimmedQuery.isEmpty();
+        String lowerQuery = trimmedQuery.toLowerCase();
+
+        for (Word word : words) {
+            if (word == null) {
+                continue;
+            }
+
+            if (filterByGroup && !group.equals(word.group)) {
+                continue;
+            }
+
+            if (hasQuery) {
+                String lowerEnglish = (word.english == null) ? "" : word.english.toLowerCase();
+                String meaning = (word.meaning == null) ? "" : word.meaning;
+                String lowerMeaning = meaning.toLowerCase();
+
+                boolean matchesEnglish = lowerEnglish.contains(lowerQuery);
+                boolean matchesMeaning = meaning.contains(trimmedQuery) || lowerMeaning.contains(lowerQuery);
+                if (!matchesEnglish && !matchesMeaning) {
+                    continue;
+                }
+            }
+
+            result.add(word);
+        }
+
+        return result;
     }
 }
