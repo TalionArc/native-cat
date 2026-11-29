@@ -3,6 +3,7 @@ package com.nativecat;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
@@ -42,7 +43,9 @@ public class HungerWorker extends Worker {
         state.noteLowDay();
         state.autoFeedIfNeeded();
         LocalDateTime now = LocalDateTime.now();
-        if (state.shouldNotify(now)) {
+        // 알림이 막혀 있으면(권한 거절, 설정 앱에서 끔) 보내지 못하니 보낸 날로 적지 않는다.
+        // 나중에 알림을 켜면 그날 안에 다시 부를 수 있다.
+        if (state.shouldNotify(now) && NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             // 기분이 아직 "배부름"이어도 알림은 배고프다는 말로 보낸다
             HungerNotifier.show(context, CatLook.speechFor(Math.max(1, state.mood())));
             state.markNotified(now.toLocalDate());
