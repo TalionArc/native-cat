@@ -69,7 +69,18 @@ public class WordParser {
      * 위의 parseAll(lines)는 지우지 않는다.
      */
     public static List<Word> parseAll(List<String> lines, String group) {
-        // TODO(B-9): 단어마다 new Word(영어, 뜻, group)으로 다시 만든다. 지금은 가짜로 묶음 없이(기본) 돌려준다.
-        return parseAll(lines);
+        List<Word> wordList = new ArrayList<>();
+        if (lines == null) {
+            return wordList;
+        }
+
+        for (String line : lines) {
+            Word word = parseLine(line);
+            if (word != null) {
+                wordList.add(new Word(word.english, word.meaning, group));
+            }
+        }
+
+        return wordList;
     }
 }
