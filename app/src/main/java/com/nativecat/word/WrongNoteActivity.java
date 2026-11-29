@@ -13,6 +13,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.nativecat.CatVoice;
 import com.nativecat.GameState;
 import com.nativecat.R;
 
@@ -30,6 +31,7 @@ public class WrongNoteActivity extends AppCompatActivity {
     private TextView textEmpty;
     private ListView listWrong;
     private Button buttonClose;
+    private CatVoice voice;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,6 +73,17 @@ public class WrongNoteActivity extends AppCompatActivity {
                 new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, lines);
         listWrong.setAdapter(adapter);
 
-        // TODO(B-11): 누르면 냥이가 읽어 준다.
+        // 2. 누르면 읽어 주기
+        voice = new CatVoice(this, talking -> { });
+        listWrong.setOnItemClickListener((parent, view, position, id) ->
+                voice.speak(words.get(position).english));
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (voice != null) {
+            voice.shutdown();
+        }
     }
 }
