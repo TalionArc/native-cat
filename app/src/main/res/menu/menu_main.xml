@@ -13,4 +13,8 @@
     <item
         android:id="@+id/menuSettings"
         android:title="@string/menu_settings" />
+    <!-- 맨 끝에 둔다(녹화 스크립트 video/record.py 가 위 넷의 자리를 누른다) -->
+    <item
+        android:id="@+id/menuHowTo"
+        android:title="@string/menu_how_to" />
 </menu>

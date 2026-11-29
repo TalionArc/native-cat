@@ -258,8 +258,26 @@ public class MainActivity extends AppCompatActivity {
         } else if (item.getItemId() == R.id.menuSettings) {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
+        } else if (item.getItemId() == R.id.menuHowTo) {
+            showHowTo();
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    // 냥이 방의 숨은 조작(끌기, 쓰다듬기, 센서, 음성 인식)을 한곳에서 알려 준다. 메뉴 맨 끝 "냥이랑 노는 법".
+    private void showHowTo() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_how_to)
+                .setMessage("• 사료 봉지와 간식을 손가락으로 냥이 입까지 끌어다 주면 먹어요.\n"
+                        + "• 냥이 머리를 몇 번 문지르면 좋아해요. 외운 단어가 있으면 하나 읽어 줘요.\n"
+                        + "• 몸을 톡 누르면 \"냥!\" 해요. 3D 냥이는 옆으로 끌면 빙글 돌아요.\n"
+                        + "• 폰을 기울이면 데굴데굴 굴러가고, 흔들면 깜짝 놀라요.\n"
+                        + "• 마이크 단추를 누르고 냥이가 읽어 준 단어를 따라 말해 보세요.\n"
+                        + "• 상점에서 산 실뭉치와 캣타워는 방에서 누르면 같이 놀아요.\n"
+                        + "• 위의 D-day를 누르면 시험 날짜를 바꿀 수 있어요.")
+                .setPositiveButton("알겠어요", null)
+                .show();
     }
 
     @Override
@@ -319,6 +337,11 @@ public class MainActivity extends AppCompatActivity {
         if (!evolving && !hintPosted && !hintShowing() && state.shouldSuggestAutoFeed()) {
             hintPosted = true; // 방을 빨리 들락거려도 안내 창이 겹쳐 뜨지 않게 한 번만 건다
             catView.postDelayed(this::suggestAutoFeed, 1500);
+        }
+        // 처음 켠 사람에게 한 번만 무엇부터 하면 되는지 알려 준다. 창이 아니라 말풍선이라 녹화 스크립트를 막지 않는다.
+        if (state.needsWelcome()) {
+            state.setWelcomed();
+            saySoon("반갑다냥! 퀴즈를 풀면 밥이 생긴다냥.\n노는 법은 오른쪽 위 메뉴에 있다냥.", 7000);
         }
     }
 
@@ -802,9 +825,13 @@ public class MainActivity extends AppCompatActivity {
 
     // 냥이 반응 대사를 2.5초 보여 주고 원래 대사로 돌아간다.
     private void saySoon(String line) {
+        saySoon(line, 2500);
+    }
+
+    private void saySoon(String line, long millis) {
         textSpeech.removeCallbacks(restoreSpeech);
         textSpeech.setText(line);
-        textSpeech.postDelayed(restoreSpeech, 2500);
+        textSpeech.postDelayed(restoreSpeech, millis);
     }
 
     private void pickExamDate() {
