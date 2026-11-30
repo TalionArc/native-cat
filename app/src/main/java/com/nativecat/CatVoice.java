@@ -57,6 +57,12 @@ public class CatVoice implements TextToSpeech.OnInitListener {
         tts = new TextToSpeech(context, this);
     }
 
+    // 말을 시작하고 끝낼 때. 말하는 동안 배경 음악을 줄이고(Bgm), 화면에 알려 입을 움직이게 한다.
+    private void talking(boolean on) {
+        Bgm.get(context).duck(on);
+        listener.onTalking(on);
+    }
+
     @Override
     public void onInit(int status) {
         int result = status == TextToSpeech.SUCCESS ? tts.setLanguage(Locale.US) : TextToSpeech.LANG_NOT_SUPPORTED;
@@ -77,28 +83,28 @@ public class CatVoice implements TextToSpeech.OnInitListener {
             @Override
             public void onStart(String utteranceId) {
                 main.post(() -> {
-                    if (player == null) listener.onTalking(true);
+                    if (player == null) talking(true);
                 });
             }
 
             @Override
             public void onDone(String utteranceId) {
                 main.post(() -> {
-                    if (player == null) listener.onTalking(false);
+                    if (player == null) talking(false);
                 });
             }
 
             @Override
             public void onStop(String utteranceId, boolean interrupted) { // 새 말에 끊겼을 때
                 main.post(() -> {
-                    if (player == null) listener.onTalking(false);
+                    if (player == null) talking(false);
                 });
             }
 
             @Override
             public void onError(String utteranceId) {
                 main.post(() -> {
-                    if (player == null) listener.onTalking(false);
+                    if (player == null) talking(false);
                 });
             }
         });
@@ -170,13 +176,13 @@ public class CatVoice implements TextToSpeech.OnInitListener {
         mp.setOnCompletionListener(done -> {
             if (player == done) {
                 player = null;
-                listener.onTalking(false);
+                talking(false);
             }
             done.release();
         });
         player = mp;
         mp.start();
-        listener.onTalking(true);
+        talking(true);
         return true;
     }
 
@@ -186,6 +192,6 @@ public class CatVoice implements TextToSpeech.OnInitListener {
         MediaPlayer mp = player;
         player = null;
         mp.release();
-        listener.onTalking(false);
+        talking(false);
     }
 }

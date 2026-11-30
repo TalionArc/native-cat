@@ -75,6 +75,8 @@ public class GameState {
     public boolean autoBuyOn = false;  // 자동 먹기 때 봉지가 비면 코인으로 사 먹기 (설정). 기본은 꺼짐.
     public boolean cat3dOn = true;     // 냥이 방의 3D 냥이 (설정). 폰이 3D 를 못 그리면 저절로 지금 냥이(2D)로 나온다.
     public boolean backdropMotionOn = true; // 냥이 방 배경 움직임(내리는 눈, 날리는 꽃잎, 반짝이는 별) (설정)
+    public int sfxVolume = SoundLevel.SFX_DEFAULT; // 효과음 크기 0~100 (설정)
+    public int bgmVolume = SoundLevel.BGM_DEFAULT; // 배경 음악 크기 0~100 (설정). 0이면 틀지 않는다.
     public String wearHead = "";       // 입은 머리 꾸미기 id (없으면 "")
     public String wearNeck = "";       // 입은 목 꾸미기 id
     private String backdrop = Backdrops.DEFAULT; // 냥이 방에 깐 배경 id
@@ -455,6 +457,16 @@ public class GameState {
         save();
     }
 
+    public synchronized void setSfxVolume(int percent) {
+        sfxVolume = SoundLevel.clamp(percent);
+        save();
+    }
+
+    public synchronized void setBgmVolume(int percent) {
+        bgmVolume = SoundLevel.clamp(percent);
+        save();
+    }
+
     /** 처음부터 다시: 저장한 것을 모두 지운다. 다음 get 부터 새 상태다. */
     public synchronized void reset() {
         discarded = true;
@@ -513,6 +525,8 @@ public class GameState {
                 .putBoolean("alarmOn", alarmOn)
                 .putBoolean("cat3dOn", cat3dOn)
                 .putBoolean("backdropMotion", backdropMotionOn)
+                .putInt("sfxVolume", sfxVolume)
+                .putInt("bgmVolume", bgmVolume)
                 .putString("stampDays", stamps.toText())
                 .apply();
     }
@@ -533,6 +547,8 @@ public class GameState {
         voiceSet = CatVoice.SET_M1.equals(prefs.getString("voiceSet", "")) ? CatVoice.SET_M1 : CatVoice.SET_F1;
         cat3dOn = prefs.getBoolean("cat3dOn", true);
         backdropMotionOn = prefs.getBoolean("backdropMotion", true);
+        sfxVolume = SoundLevel.clamp(prefs.getInt("sfxVolume", SoundLevel.SFX_DEFAULT));
+        bgmVolume = SoundLevel.clamp(prefs.getInt("bgmVolume", SoundLevel.BGM_DEFAULT));
         stamps.addAll(StampBook.fromText(prefs.getString("stampDays", "")));
         // 코인이 생기기 전에 저장한 것이면 배부름, 코인, 사료는 처음 값 그대로 둔다.
         // 배고픔 알림도 그때는 "준비 중"이라 늘 꺼진 채 저장됐으니 새 기본값(켜짐)을 쓴다.

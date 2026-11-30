@@ -47,4 +47,11 @@
     <string name="settings_alarm_preview">알림 미리 보기</string>
     <string name="settings_reset">처음부터 다시</string>
     <string name="settings_about">원어민 냥이 0.1 - AI기반 모바일 프로그래밍 8조</string>
+    <string name="settings_sound">소리</string>
+    <string name="settings_sound_info">폰이 무음이나 진동이면 소리가 나지 않아요</string>
+    <string name="settings_sfx">효과음</string>
+    <string name="settings_bgm">배경 음악</string>
+    <string name="settings_credits">크레딧</string>
+    <!-- CC BY 와 CC BY-SA 곡은 제목, 저작자, 출처, 라이선스를 적어야 한다. 네 곡은 OGG 로 바꾸기만 했다 -->
+    <string name="settings_credits_text"><b>배경 음악</b>\n\nWhen I Was A Boy, Colorful Flowers\nTokyo Music Walker\nsoundcloud.com/user-356546060\nCC BY 3.0 (creativecommons.org/licenses/by/3.0)\n\nAfternoon Nap, Still Awake\nGhostrifter Official\nsoundcloud.com/ghostrifter-official\nCC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0)\n\n네 곡 모두 앱에 넣으려고 OGG 파일로 바꿨어요.\n\n<b>효과음</b>\n\n고양이 소리: 위키미디어 공용\nAdam Cuerden (골골), George Miquilena, Heismark (야옹)\n퍼블릭 도메인, CC0\n\n정답, 오답, 동전, 진화 소리: Kenney (kenney.nl), CC0\n\n도장 소리는 직접 만들었어요.\n\n<b>단어 발음</b>\n\nSupertonic 3 음성 합성으로 만들었어요.</string>
 </resources>

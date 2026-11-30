@@ -72,7 +72,7 @@ public class QuizActivity extends AppCompatActivity {
     private final ArrayList<Boolean> history = new ArrayList<>(); // 이번 판 답 기록. 화면을 돌린 뒤 QuizScore 를 다시 센다.
     private boolean restoring; // 화면을 돌린 뒤 되살리는 중(단어를 다시 읽지 않는다)
     private boolean stampedNow; // 이번 퀴즈로 출석 도장판의 오늘 칸에 처음 찍었는지
-    private Sfx sfx;           // 도장의 "뽕"
+    private Sfx sfx;           // 도장의 "뽕", 정답음, 오답음
     private Question question; // 지금 문제가 뜻 고르기일 때만 쓴다.
     private int picked = -1;   // 뜻 고르기에서 고른 보기 번호(답을 낸 뒤 색을 칠할 때 쓴다). 철자 쓰기면 -1
     private ColorStateList choiceTint, choiceText; // 보기 버튼의 원래 색. 다음 문제에서 되돌린다.
@@ -126,7 +126,7 @@ public class QuizActivity extends AppCompatActivity {
         buttonNext = findViewById(R.id.buttonNext);
         groupDone = findViewById(R.id.groupDone);
         stampView = findViewById(R.id.stampView);
-        sfx = new Sfx(this);
+        sfx = Sfx.get(this);
         stampView.setOnBurst(sfx::pop);
         textDone = findViewById(R.id.textDone);
         buttonDone = findViewById(R.id.buttonDone);
@@ -235,7 +235,6 @@ public class QuizActivity extends AppCompatActivity {
     protected void onDestroy() {
         if (udadaRun != null) udadaRun.cancel();
         voice.shutdown();
-        sfx.release();
         super.onDestroy();
     }
 
@@ -391,14 +390,21 @@ public class QuizActivity extends AppCompatActivity {
                 catView.cheer();
             }
             lockAnswer(score.isUdada() ? "우다다! 정답이에요!" : "정답이에요! 잘했어요.");
+            sfx.play(Sfx.CORRECT, 1f, score.isUdada() ? 1.12f : 1f); // 정답음 네 가지 중 하나, 우다다 중이면 조금 높게
         } else {
             state.markWrong(word);
             stopUdada();
             catView.sulk();
             lockAnswer("아쉬워요! 다음엔 맞힐 수 있어요.\n정답: " + rightAnswer);
+            sfx.play(Sfx.WRONG); // 오답음 네 가지 중 하나
         }
         popCoins(earned);
-        if (question == null) voice.speak(word.english); // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다
+        // 철자 쓰기 문제는 답을 낸 뒤 정답 발음을 들려준다. 정답음, 오답음과 겹치지 않게 조금 뒤에 읽는다.
+        if (question == null) {
+            textResult.postDelayed(() -> {
+                if (!isFinishing() && !isDestroyed()) voice.speak(word.english);
+            }, 350);
+        }
     }
 
     // 답을 낸 뒤의 모습: 보기와 입력을 막고 결과와 다음 버튼을 보인다. 화면을 돌려 되살릴 때도 쓴다.
@@ -486,6 +492,8 @@ public class QuizActivity extends AppCompatActivity {
         }
         if (result == GameState.ATE || result == GameState.BOUGHT_AND_ATE) {
             doneCat.eat();
+            if (result == GameState.BOUGHT_AND_ATE) sfx.play(Sfx.COIN);
+            else sfx.purr(0.9f, 3000);
             // 먹는 동안(약 2.8초)은 버튼을 잠가서 빨리 두 번 눌러 사료가 두 번 나가지 않게 한다
             buttonFeed.setEnabled(false);
             buttonFeed.postDelayed(() -> buttonFeed.setEnabled(true), 2800);

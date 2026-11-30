@@ -25,12 +25,14 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.slider.Slider;
 import com.nativecat.growth.HungerNotifier;
 
 import java.time.LocalDate;
 
 /**
- * 설정: 시험 날짜, 냥이 목소리(여자, 남자), 3D 냥이, 배경 움직임, 배고픔 알림, 알아서 먹기, 처음부터 다시. 담당: 팀원 A
+ * 설정: 시험 날짜, 냥이 목소리(여자, 남자), 소리(효과음, 배경 음악 크기), 3D 냥이, 배경 움직임, 배고픔 알림,
+ * 알아서 먹기, 처음부터 다시, 맨 아래 크레딧(음악과 효과음 출처). 담당: 팀원 A
  * 고른 값은 GameState 에 저장한다. 배고픔 알림은 켜고 끄는 값만 저장하고,
  * 알림을 보낼지 정하는 일(C-13)과 띄우는 일(C-14)은 C 카드에서 한다.
  * "알림 미리 보기"는 C-14가 만든 알림을 바로 띄워 본다.
@@ -46,6 +48,8 @@ public class SettingsActivity extends AppCompatActivity {
     private MaterialButtonToggleGroup groupVoiceSet;
     private View groupAutoBuy;
     private CatVoice preview; // 목소리를 고르면 들려준다(처음 고를 때 만든다)
+    private Slider sliderSfx, sliderBgm;
+    private boolean draggingSfx, draggingBgm; // 끄는 중에는 저장하지 않고 놓을 때 저장한다
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,7 +109,57 @@ public class SettingsActivity extends AppCompatActivity {
         switchAutoBuy.setOnCheckedChangeListener((button, checked) -> state.setAutoBuyOn(checked));
         findViewById(R.id.buttonAlarmPreview).setOnClickListener(v -> previewAlarm());
         findViewById(R.id.buttonReset).setOnClickListener(v -> confirmReset());
+        setUpSound();
         show();
+    }
+
+    // 소리 크기. 효과음은 손을 떼면 그 크기로 야옹 소리를 한 번 들려주고, 배경 음악은 끄는 동안 바로 바뀌어 들린다.
+    // 손으로 끌 때는 놓을 때 한 번만 저장하고, 키보드나 화면 읽기 기능으로 바꿀 때는 바로 저장한다.
+    private void setUpSound() {
+        sliderSfx = findViewById(R.id.sliderSfx);
+        sliderBgm = findViewById(R.id.sliderBgm);
+        sliderSfx.addOnChangeListener((slider, value, fromUser) -> {
+            if (fromUser && !draggingSfx) saveSfx(value);
+        });
+        sliderSfx.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@NonNull Slider slider) {
+                draggingSfx = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(@NonNull Slider slider) {
+                draggingSfx = false;
+                saveSfx(slider.getValue());
+            }
+        });
+        sliderBgm.addOnChangeListener((slider, value, fromUser) -> {
+            if (!fromUser) return;
+            if (draggingBgm) Bgm.get(this).preview(Math.round(value));
+            else saveBgm(value);
+        });
+        sliderBgm.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@NonNull Slider slider) {
+                draggingBgm = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(@NonNull Slider slider) {
+                draggingBgm = false;
+                saveBgm(slider.getValue());
+            }
+        });
+    }
+
+    private void saveSfx(float value) {
+        state.setSfxVolume(Math.round(value));
+        Sfx.get(this).play(Sfx.MEOW); // 고른 크기로 한 번 들려준다
+    }
+
+    private void saveBgm(float value) {
+        state.setBgmVolume(Math.round(value));
+        Bgm.get(this).endPreview();
     }
 
     // 배고픔 알림을 바로 띄워 본다. 알림이 막혀 있으면 허락부터 받는다.
@@ -185,6 +239,8 @@ public class SettingsActivity extends AppCompatActivity {
         switchAutoFeed.setChecked(state.autoFeedOn);
         switchAutoBuy.setChecked(state.autoBuyOn);
         showAutoBuy();
+        sliderSfx.setValue(Math.round(state.sfxVolume / 5f) * 5); // 칸이 5씩이라 그 배수로 맞춘다
+        sliderBgm.setValue(Math.round(state.bgmVolume / 5f) * 5);
     }
 
     // 목소리는 냥이 목소리를 켰을 때만 고를 수 있다. 꺼져 있으면 흐리게 둔다.

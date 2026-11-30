@@ -109,6 +109,7 @@ public class ShopActivity extends AppCompatActivity {
             showQuizShortcut(item.price - state.coins());
         } else if (result == GameState.BOUGHT) {
             shopCat.cheer();
+            Sfx.get(this).play(Sfx.COIN); // 짤랑
             if (item.kind == ShopItem.FOOD) {
                 textSpeech.setText("사료 " + item.amount + "개 샀다! 방에서 봉지를 입으로 끌어 주는 거다냥.");
             } else if (item.kind == ShopItem.SNACK) {
