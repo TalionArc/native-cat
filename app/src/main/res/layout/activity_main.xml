@@ -186,6 +186,17 @@
                     android:textStyle="bold" />
             </FrameLayout>
 
+            <!-- 가출 기분일 때 냥이가 옆에 싸 둔 짐 -->
+            <ImageView
+                android:id="@+id/imageBundle"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="64dp"
+                android:contentDescription="@string/bundle_description"
+                android:padding="4dp"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/imageYarn"
                 android:layout_width="52dp"
