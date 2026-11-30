@@ -36,7 +36,7 @@ reschedule,일정을 변경하다
 arrange,준비하다, 주선하다
 reservation,예약
 applicant,지원자
-resume,이력서
+resume,이력서, 재개하다
 promotion,승진, 홍보
 resign,사직하다, 퇴사하다
 benefit,혜택, 복리후생
