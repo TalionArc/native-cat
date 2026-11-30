@@ -11,10 +11,20 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Point;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.DynamicDrawableSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.ImageSpan;
+import android.text.style.StyleSpan;
+import android.util.TypedValue;
 import android.view.DragEvent;
 import android.view.HapticFeedbackConstants;
 import android.view.Menu;
@@ -32,6 +42,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -268,18 +279,78 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // 냥이 방의 숨은 조작(끌기, 쓰다듬기, 센서, 음성 인식)을 한곳에서 알려 준다. 메뉴 맨 끝 "냥이랑 노는 법".
+    // 한 덩어리로 쓰면 읽기 힘들어서 세 쪽으로 나누고, 놀이마다 발바닥 그림과 머리말을 달고 사이를 띄운다.
+    private static final String[][][] HOW_TO = {
+            {
+                    {"밥 주기", "사료 봉지나 간식을 손가락으로 냥이 입까지 끌어다 주세요."},
+                    {"쓰다듬기", "머리를 몇 번 문지르면 좋아해요. 외운 단어가 있으면 하나 읽어 줘요."},
+                    {"톡 누르기", "몸을 톡 누르면 \"냥!\" 해요. 3D 냥이는 옆으로 끌면 빙글 돌아요."},
+            },
+            {
+                    {"기울이기와 흔들기", "폰을 옆으로 기울이면 데굴데굴 굴러가요. 조금 지나면 일어나서 가운데로 돌아와요. 세게 흔들면 깜짝 놀라요."},
+                    {"따라 말하기", "마이크 단추를 누르고, 냥이가 읽어 준 단어를 따라 말해 보세요."},
+            },
+            {
+                    {"실뭉치와 캣타워", "상점에서 사면 방에 놓여요. 누르면 같이 놀아요."},
+                    {"시험 날짜", "위의 D-day를 누르면 바꿀 수 있어요."},
+            },
+    };
+
     private void showHowTo() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.menu_how_to)
-                .setMessage("• 사료 봉지와 간식을 손가락으로 냥이 입까지 끌어다 주면 먹어요.\n"
-                        + "• 냥이 머리를 몇 번 문지르면 좋아해요. 외운 단어가 있으면 하나 읽어 줘요.\n"
-                        + "• 몸을 톡 누르면 \"냥!\" 해요. 3D 냥이는 옆으로 끌면 빙글 돌아요.\n"
-                        + "• 폰을 기울이면 데굴데굴 굴러가고, 흔들면 깜짝 놀라요.\n"
-                        + "• 마이크 단추를 누르고 냥이가 읽어 준 단어를 따라 말해 보세요.\n"
-                        + "• 상점에서 산 실뭉치와 캣타워는 방에서 누르면 같이 놀아요.\n"
-                        + "• 위의 D-day를 누르면 시험 날짜를 바꿀 수 있어요.")
-                .setPositiveButton("알겠어요", null)
-                .show();
+                .setMessage(howToPage(0))
+                .setPositiveButton("다음", null)  // 누르면 창을 닫지 않고 쪽을 넘긴다(아래에서 바꿔 단다)
+                .setNeutralButton("이전", null)
+                .create();
+        dialog.setOnShowListener(d -> {
+            int[] page = {0};
+            Button next = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button back = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+            Runnable turn = () -> {
+                dialog.setTitle(getString(R.string.menu_how_to) + " " + (page[0] + 1) + "/" + HOW_TO.length);
+                dialog.setMessage(howToPage(page[0]));
+                back.setVisibility(page[0] > 0 ? View.VISIBLE : View.INVISIBLE);
+                next.setText(page[0] < HOW_TO.length - 1 ? "다음" : "알겠어요");
+            };
+            next.setOnClickListener(v -> {
+                if (page[0] == HOW_TO.length - 1) {
+                    dialog.dismiss();
+                } else {
+                    page[0]++;
+                    turn.run();
+                }
+            });
+            back.setOnClickListener(v -> {
+                page[0] = Math.max(0, page[0] - 1);
+                turn.run();
+            });
+            turn.run();
+        });
+        dialog.show();
+    }
+
+    // 노는 법 한 쪽. 머리말 앞에 발바닥 그림을 넣고, 놀이 사이는 한 줄 띄운다.
+    private CharSequence howToPage(int page) {
+        int paw = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15, getResources().getDisplayMetrics()));
+        int pawColor = ContextCompat.getColor(this, R.color.peach);
+        int headColor = ContextCompat.getColor(this, R.color.peach_dark);
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        for (String[] item : HOW_TO[page]) {
+            if (text.length() > 0) text.append("\n\n");
+            int start = text.length();
+            text.append("￼ ").append(item[0]); // 맨 앞 글자 자리에 발바닥 그림이 들어간다
+            Drawable icon = ContextCompat.getDrawable(this, R.drawable.ic_paw).mutate();
+            icon.setTint(pawColor);
+            icon.setBounds(0, 0, paw, paw);
+            text.setSpan(new ImageSpan(icon, Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    ? DynamicDrawableSpan.ALIGN_CENTER : DynamicDrawableSpan.ALIGN_BASELINE),
+                    start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new StyleSpan(Typeface.BOLD), start + 2, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new ForegroundColorSpan(headColor), start + 2, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.append('\n').append(item[1]);
+        }
+        return text;
     }
 
     @Override

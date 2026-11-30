@@ -2,10 +2,6 @@ package com.nativecat;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,7 +23,8 @@ import com.nativecat.growth.ShopRules;
 /**
  * 상점. 사료, 간식, 실뭉치, 캣타워, 꾸미기, 냥이 방 배경을 2열 격자(GridView)로 판다. 담당: 팀원 A
  * 살 수 있는지와 사고 남는 코인은 C-10(ShopRules), 가진 것 저장은 C-11, C-12(ItemSave)가 맡는다.
- * 코인이 모자란 물건은 그림만 흐리게 하고 가격 옆에 몇 코인 모자란지 쓴다. 누르면 퀴즈로 가는 띠가 뜬다.
+ * 코인이 모자란 물건은 그림만 흐리게 하고 가격 아래에 몇 코인 모자란지 쓴다. 누르면 퀴즈로 가는 띠가 뜬다.
+ * 칸 높이는 가장 긴 칸에 모두 맞춘다(GridView 는 다음 줄을 맨 오른쪽 칸 밑에 놓아서, 맞추지 않으면 왼쪽 칸이 길 때 겹친다).
  * 산 꾸미기는 누를 때마다 입히고 벗기고, 가진 배경은 누르면 방에 깐다.
  */
 public class ShopActivity extends AppCompatActivity {
@@ -146,6 +143,24 @@ public class ShopActivity extends AppCompatActivity {
     /** 상점 칸을 만든다. 물건 목록은 ShopItem.ALL 이다. */
     private class ShopAdapter extends BaseAdapter {
 
+        // GridView 는 다음 줄을 그 줄 맨 오른쪽 칸 밑에 놓아서, 왼쪽 칸이 더 길면 아래 줄과 겹친다.
+        // 그래서 칸을 모두 가장 긴 칸의 높이로 맞춘다. 줄 수는 폰 폭, 글자 크기, 가진 코인에 따라 달라서 그때마다 잰다.
+        private View probe;             // 높이만 재는 칸(화면에는 붙이지 않는다)
+        private int measuredWidth = -1; // 이 칸 폭으로 잰 높이가 cardHeight 다(-1 이면 다시 잰다)
+        private int cardHeight;
+        private boolean anyNeed;        // 코인이 모자란 칸이 하나라도 있으면 모든 칸에 그 줄 자리를 둬서 가격 줄을 맞춘다
+
+        ShopAdapter() {
+            anyNeed = anyNeed();
+        }
+
+        @Override
+        public void notifyDataSetChanged() {
+            anyNeed = anyNeed();
+            measuredWidth = -1;
+            super.notifyDataSetChanged();
+        }
+
         @Override
         public int getCount() {
             return ShopItem.ALL.size();
@@ -167,22 +182,43 @@ public class ShopActivity extends AppCompatActivity {
                     : LayoutInflater.from(parent.getContext()).inflate(R.layout.item_shop, parent, false);
             ShopItem item = ShopItem.ALL.get(position);
             ImageView image = view.findViewById(R.id.itemImage);
-            TextView name = view.findViewById(R.id.itemName);
-            TextView info = view.findViewById(R.id.itemInfo);
-            TextView price = view.findViewById(R.id.itemPrice);
-
             image.setImageDrawable(item.kind == ShopItem.BACKDROP
                     ? RoomBackdrop.thumb(view.getContext(), item.id, 64)
                     : ItemArt.icon(view.getContext(), item.id, 64));
+            // 코인이 모자라면 그림만 흐리게 한다(글자는 읽히게 둔다). 이미 가진 꾸미기는 언제든 입을 수 있어서 그대로.
+            boolean cantBuy = !owned(item) && !ShopRules.canBuy(state.coins(), item.price);
+            image.setAlpha(cantBuy ? 0.4f : 1f);
+            fill(view, item);
+            view.setMinimumHeight(cardHeight());
+            return view;
+        }
+
+        // 살 때 모자란 코인. 이미 가졌거나 살 수 있으면 0
+        private int need(ShopItem item) {
+            if (owned(item) || ShopRules.canBuy(state.coins(), item.price)) return 0;
+            return Math.max(0, item.price - state.coins());
+        }
+
+        private boolean anyNeed() {
+            for (ShopItem item : ShopItem.ALL) {
+                if (need(item) > 0) return true;
+            }
+            return false;
+        }
+
+        // 그림 말고 이름, 설명, 가격, 모자란 코인을 채운다. 높이를 잴 때도 이것만 쓴다(그림 칸은 크기가 정해져 있다).
+        private void fill(View view, ShopItem item) {
+            TextView name = view.findViewById(R.id.itemName);
+            TextView info = view.findViewById(R.id.itemInfo);
+            TextView price = view.findViewById(R.id.itemPrice);
+            TextView needLine = view.findViewById(R.id.itemNeed);
             name.setText(item.name);
             if (item.kind == ShopItem.FOOD || item.kind == ShopItem.SNACK) {
                 info.setText(item.info + "\n가진 것 " + state.count(item.gives) + "개");
             } else {
                 info.setText(item.info);
             }
-
-            boolean owned = owned(item);
-            if (owned) {
+            if (owned(item)) {
                 price.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null);
                 if (item.isDeco()) price.setText(state.isWorn(item) ? "입는 중" : "누르면 입어요");
                 else if (item.kind == ShopItem.BACKDROP)
@@ -193,21 +229,30 @@ public class ShopActivity extends AppCompatActivity {
                         ItemArt.icon(view.getContext(), "coin", 16), null, null, null);
                 price.setText(String.valueOf(item.price));
             }
-            // 코인이 모자라면 그림만 흐리게 하고 가격 옆에 몇 코인 모자란지 작게 쓴다(글자는 읽히게 둔다).
-            // 이미 가진 꾸미기는 언제든 입을 수 있어서 그대로.
-            boolean cantBuy = !owned && !ShopRules.canBuy(state.coins(), item.price);
-            image.setAlpha(cantBuy ? 0.4f : 1f);
-            int need = item.price - state.coins();
-            if (cantBuy && need > 0) {
-                SpannableStringBuilder text = new SpannableStringBuilder(String.valueOf(item.price));
-                int start = text.length();
-                text.append(" (").append(String.valueOf(need)).append("코인 모자라요)");
-                text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(view.getContext(), R.color.peach_dark)),
-                        start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                price.setText(text);
+            int need = need(item);
+            needLine.setText(need > 0 ? need + "코인 모자라요" : "");
+            needLine.setVisibility(need > 0 ? View.VISIBLE : anyNeed ? View.INVISIBLE : View.GONE);
+        }
+
+        private int cardHeight() {
+            int width = grid.getColumnWidth();
+            if (width <= 0) return 0;
+            if (width != measuredWidth) {
+                if (probe == null) {
+                    probe = LayoutInflater.from(grid.getContext()).inflate(R.layout.item_shop, grid, false);
+                }
+                int widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY);
+                int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+                int tallest = 0;
+                for (ShopItem item : ShopItem.ALL) {
+                    fill(probe, item);
+                    probe.measure(widthSpec, heightSpec);
+                    tallest = Math.max(tallest, probe.getMeasuredHeight());
+                }
+                cardHeight = tallest;
+                measuredWidth = width;
             }
-            return view;
+            return cardHeight;
         }
     }
 }
