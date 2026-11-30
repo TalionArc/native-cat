@@ -36,7 +36,7 @@ public class GameState {
     public static final int FOOD_FULLNESS = 40;    // 사료 하나
     public static final int SNACK_FULLNESS = 10;   // 간식 하나
     public static final int START_FULLNESS = 100;  // 처음 시작
-    public static final int START_COINS = 20;
+    public static final int START_COINS = BuildConfig.START_COINS; // 20. 개발자 시험용(dev 빌드)만 10000 (app/build.gradle.kts)
     public static final int START_FOOD = 2;
     public static final int TOWER_WORDS_PER_FLOOR = 50; // 캣타워는 외운 단어 50개마다 한 층 높아진다
     public static final int TOWER_MAX_FLOORS = 6;

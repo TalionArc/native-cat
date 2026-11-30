@@ -53,6 +53,7 @@ Android Studio에서 이 저장소를 열고(Clone Repository) Gradle Sync가 �
 - 만든 환경은 Android Studio 2026.1.4, AGP 9.4.1, Gradle 9.6.0이다.
 - 단어와 성장 규칙의 단위 테스트는 `app/src/test/`에 있다.
 - `app/src/lab`은 3D 냥이 동작과 배경을 미리 보는 시험용 앱이라 일반 빌드에는 들어가지 않는다.
+- `./gradlew assembleDev`로 만들면 코인 10000개로 시작하는 개발자 시험용 앱("냥이 시험용", `com.nativecat.dev`)이 시연용 앱과 따로 깔린다.
 
 ## 팀과 담당
 

@@ -17,6 +17,11 @@ android {
         versionName = "0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("int", "START_COINS", "20") // 처음 코인(GameState.START_COINS)
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -31,6 +36,15 @@ android {
             initWith(getByName("debug"))
             applicationIdSuffix = ".lab"
             matchingFallbacks += listOf("debug")
+        }
+        // 개발자 시험용. ./gradlew assembleDev 로 만들면 com.nativecat.dev("냥이 시험용", app/src/dev)로 따로 설치되고
+        // 코인 10000개로 시작해서 상점 물건을 모두 사 보며 시험할 수 있다. 시연용 앱의 기록은 건드리지 않는다.
+        create("dev") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("int", "START_COINS", "10000")
         }
     }
     compileOptions {
