@@ -48,4 +48,10 @@ public interface CatActor {
     void rollOver();
 
     void playYarn();
+
+    /**
+     * 실뭉치가 냥이 그림에 들어오고 나가는 자리(이 뷰 안의 픽셀 x, y). 냥이 그림 속 실뭉치는 뷰 밖으로 나가면 잘려 보여서
+     * 뷰 안에서만 움직이고, 방의 실뭉치 그림이 이 자리까지 굴러와 넘겨주고 놀이가 끝나면 여기서 넘겨받는다.
+     */
+    float[] yarnSpot();
 }

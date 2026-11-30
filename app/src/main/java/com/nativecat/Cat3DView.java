@@ -56,6 +56,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     // CatView 와 같은 시간(초)
     private static final float EAT_TIME = 2.8f, BITE_TIME = 1.4f, SULK_TIME = 2.6f, GROOM_TIME = 2.2f,
             PUZZLE_TIME = 1.8f, STARTLE_TIME = 1.6f, ROLL_TIME = 1.8f, YARN_TIME = 2.9f, HOP_TIME = 0.42f;
+    private static final float YARN_HEIGHT = 0.14f, YARN_DEPTH = 0.42f; // 실뭉치 공 가운데의 높이와 앞쪽 거리(3D)
 
     private static final String VERTEX =
             "uniform mat4 uViewProj;\n" +
@@ -169,7 +170,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     private Mesh3D sphere, cone, disc, torus, bowl, band, puck, dome, heart, heartLine, board, boardLine, book, bookLine,
             tail, mouthW, mouthSad, browL, browR, bridge, tassel, hook;
     private Mesh3D[] stripes, happyEyes, waves;
-    private final float[] proj = new float[16], view = new float[16], viewProj = new float[16];
+    private final float[] viewProj = new float[16];
     private final float[] eye = new float[3], light = new float[3];
     private final float[] tmp = new float[16], normalM = new float[16];
     private final float[][] pool = new float[256][16];
@@ -879,17 +880,34 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     // CatView 그림 칸(가운데 정사각형)이 3D 로 한 변 약 2.1 이 되게 맞춘다(그림보다 조금 물려서 그릇과 그림자가 아래 끝에 걸리지 않게).
     // 살짝 위에서 내려다본다. 손가락 판정은 그림 좌표로 하는데, 이 정도 차이는 머리, 몸 판정에 영향이 없다.
     private void updateCamera() {
-        float size = Math.min(viewWidth, viewHeight);
-        float halfH = 1.06f * viewHeight / size;
+        camera(viewWidth, viewHeight, eye, viewProj);
+    }
+
+    // 뷰 크기로 카메라(눈 자리 eye 와 viewProj)를 정한다. 실뭉치 자리(yarnSpot)를 화면 스레드에서 셀 때도 쓴다.
+    private static void camera(float width, float height, float[] eye, float[] viewProj) {
+        float size = Math.min(width, height);
+        float halfH = 1.06f * height / size;
         float ty = 0.86f;
         eye[0] = 0f;
         eye[1] = ty + 0.43f;
         eye[2] = 4.8f;
         float dist = (float) Math.sqrt(0.43f * 0.43f + 4.8f * 4.8f);
         float fov = (float) Math.toDegrees(2 * Math.atan(halfH / dist));
-        Matrix.perspectiveM(proj, 0, fov, viewWidth / viewHeight, 1f, 20f);
+        float[] proj = new float[16], view = new float[16];
+        Matrix.perspectiveM(proj, 0, fov, width / height, 1f, 20f);
         Matrix.setLookAtM(view, 0, eye[0], eye[1], eye[2], 0f, ty, 0f, 0f, 1f, 0f);
         Matrix.multiplyMM(viewProj, 0, proj, 0, view, 0);
+    }
+
+    // 실뭉치가 들어오고 나가는 자리(drawYarn 에서 그림 x 가 YARN_EDGE_X 일 때)를 화면 픽셀로 옮긴다
+    @Override
+    public float[] yarnSpot() {
+        float w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return new float[]{w / 2f, h / 2f};
+        float[] vp = new float[16], clip = new float[4];
+        camera(w, h, new float[3], vp);
+        Matrix.multiplyMV(clip, 0, vp, 0, new float[]{(CatView.YARN_EDGE_X - 50f) / 50f, YARN_HEIGHT, YARN_DEPTH, 1f}, 0);
+        return new float[]{(clip[0] / clip[3] + 1f) / 2f * w, (1f - clip[1] / clip[3]) / 2f * h};
     }
 
     // ---------------- 움직임 (CatView.update 와 같다) ----------------
@@ -1133,12 +1151,14 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
         return value + (target - value) * Math.min(1f, dt * speed);
     }
 
-    // 실뭉치 자리(그림 x). 오른쪽에서 굴러와 두 앞발 사이를 두 번 오간 뒤 다시 오른쪽으로 굴러 나간다.
+    // 실뭉치 자리(그림 x). CatView 와 같이 YARN_EDGE_X 에서 굴러와 두 앞발 사이를 두 번 오간 뒤 그 자리로 굴러 나간다.
+    // 뷰 밖으로 나가면 잘려 보여서 뷰 안에서만 움직이고, 뷰 밖은 방의 실뭉치 그림이 맡는다(MainActivity.playYarn).
     private float yarnX() {
         float e = time - yarnStart;
-        if (e < 0.45f) return 106f - 44f * (e / 0.45f);
+        float edge = CatView.YARN_EDGE_X;
+        if (e < 0.45f) return edge - (edge - 62f) * (e / 0.45f);
         if (e < YARN_TIME - 0.45f) return 50f + 12f * (float) Math.cos((e - 0.45f) * 2 * Math.PI);
-        return 62f + 46f * ((e - (YARN_TIME - 0.45f)) / 0.45f);
+        return 62f + (edge - 62f) * ((e - (YARN_TIME - 0.45f)) / 0.45f);
     }
 
     private boolean rolling() {
@@ -1391,7 +1411,7 @@ public class Cat3DView extends TextureView implements TextureView.SurfaceTexture
     private void drawYarn(float[] root) {
         float x = yarnX();
         float[] m = pool(root);
-        Matrix.translateM(m, 0, (x - 50f) / 50f, 0.14f, 0.42f);
+        Matrix.translateM(m, 0, (x - 50f) / 50f, YARN_HEIGHT, YARN_DEPTH);
         Matrix.rotateM(m, 0, -x * 9.5f, 0f, 0f, 1f);
         float[] ball = pool(m);
         Matrix.scaleM(ball, 0, 0.1f, 0.1f, 0.1f);

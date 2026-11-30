@@ -46,6 +46,8 @@ public class CatView extends View implements CatActor {
 
     /** playYarn 이 끝나기까지 걸리는 시간(밀리초). 방의 실뭉치는 그동안 숨긴다. */
     public static final long YARN_MILLIS = 2900;
+    /** 실뭉치가 들어오고 나가는 자리(그림 좌표). 공 반지름이 8쯤이라 86이면 뷰(0~100) 안에 다 들어온다. Cat3DView 도 같다. */
+    static final float YARN_EDGE_X = 86f, YARN_Y = 88f;
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -513,12 +515,20 @@ public class CatView extends View implements CatActor {
         return value + (target - value) * Math.min(1f, dt * speed);
     }
 
-    // 실뭉치 자리(냥이 좌표 x). 오른쪽에서 굴러와 두 앞발 사이를 두 번 오간 뒤 다시 오른쪽으로 굴러 나간다.
+    // 실뭉치 자리(냥이 좌표 x). 오른쪽 YARN_EDGE_X 에서 굴러와 두 앞발 사이를 두 번 오간 뒤 다시 그 자리로 굴러 나간다.
+    // 뷰 밖은 방의 실뭉치 그림이 맡는다(MainActivity.playYarn).
     private float yarnX() {
         float e = time - yarnStart;
-        if (e < 0.45f) return 106f - 44f * (e / 0.45f);
+        if (e < 0.45f) return YARN_EDGE_X - (YARN_EDGE_X - 62f) * (e / 0.45f);
         if (e < YARN_TIME - 0.45f) return 50f + 12f * (float) Math.cos((e - 0.45f) * 2 * Math.PI);
-        return 62f + 46f * ((e - (YARN_TIME - 0.45f)) / 0.45f);
+        return 62f + (YARN_EDGE_X - 62f) * ((e - (YARN_TIME - 0.45f)) / 0.45f);
+    }
+
+    @Override
+    public float[] yarnSpot() {
+        float size = Math.min(getWidth(), getHeight());
+        return new float[]{(getWidth() - size) / 2f + YARN_EDGE_X * size / 100f,
+                (getHeight() - size) / 2f + YARN_Y * size / 100f};
     }
 
     private boolean rolling() {
@@ -639,8 +649,8 @@ public class CatView extends View implements CatActor {
     private void drawYarn(Canvas c) {
         float x = yarnX();
         c.save();
-        c.rotate(x * 9.5f, x, 88f);
-        ItemArt.draw(c, "yarn", x, 88f, 16f, 0.9f);
+        c.rotate(x * 9.5f, x, YARN_Y);
+        ItemArt.draw(c, "yarn", x, YARN_Y, 16f, 0.9f);
         c.restore();
     }
 
