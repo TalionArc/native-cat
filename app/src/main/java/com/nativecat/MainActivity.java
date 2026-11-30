@@ -31,6 +31,8 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -63,9 +65,11 @@ import java.util.Random;
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_MIC = 3;
+    private static final float PURR_CHANCE = 0.4f; // 쓰다듬을 때 외운 단어가 있어도 이 확률로 단어 대신 골골거린다
 
     private GameState state;
     private CatVoice voice;
+    private Sfx sfx;
     private final Random random = new Random();
     private TextView textDday, textSpeech, textStage, textNext;
     private CatActor cat;   // 냥이 동작(3D 냥이나 지금 냥이)
@@ -80,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
     private AlertDialog hintDialog; // 떠 있는 자동 먹기 안내
     private RoomTilt tilt;          // 기울기와 흔들기(③)
     private boolean yarnPlaying;
+    private boolean yarnWithCat; // 실뭉치가 냥이 그림 속에 있는 동안(방의 실뭉치 그림은 숨긴다)
     private final Runnable snackRoll = () -> cat.rollOver(); // 간식을 한 입 먹은 뒤 뒹굴기
 
     // 캣타워: 누르거나 방에 한동안 가만히 두면 냥이가 꼭대기로 올라가 앉았다가 내려온다
@@ -129,6 +134,7 @@ public class MainActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayShowTitleEnabled(false); // 가운데에는 D-day를 둔다
 
         state = GameState.get(this);
+        sfx = Sfx.get(this);
         lastSeenCorrect = state.todayCorrect();
         textDday = findViewById(R.id.textDday);
         textSpeech = findViewById(R.id.textSpeech);
@@ -179,10 +185,12 @@ public class MainActivity extends AppCompatActivity {
             public void onPet() {
                 scheduleIdleClimb(); // 같이 노는 동안은 저절로 캣타워에 올라가지 않는다
                 if (waitingToListen || listening) return; // 따라 말하는 중에는 말하지 않는다
-                // 외운 단어가 있으면 그중 하나를 원어민 발음으로 말해 준다 (쓰다듬기가 곧 복습)
+                // 외운 단어가 있으면 그중 하나를 원어민 발음으로 말해 준다 (쓰다듬기가 곧 복습).
+                // 단어가 없거나, 있어도 PURR_CHANCE 확률로는 골골거린다(골골 소리는 이어 쓰다듬어도 겹치지 않는다).
                 List<Word> learned = state.learnedWords();
-                if (learned.isEmpty()) {
+                if (learned.isEmpty() || random.nextFloat() < PURR_CHANCE) {
                     saySoon("골골골!");
+                    sfx.purr(1f, 0);
                 } else {
                     Word word = learned.get(random.nextInt(learned.size()));
                     saySoon(word.english + " (" + word.meaning + ")");
@@ -197,7 +205,10 @@ public class MainActivity extends AppCompatActivity {
                     comeDown(false);
                     return;
                 }
-                if (!waitingToListen && !listening) saySoon("냥!");
+                if (!waitingToListen && !listening) {
+                    saySoon("냥!");
+                    sfx.play(Sfx.MEOW, 1f, 0.95f + 0.1f * random.nextFloat()); // 음 높이를 조금씩 바꿔 매번 같지 않게
+                }
             }
         });
         findViewById(R.id.buttonQuiz).setOnClickListener(v ->
@@ -234,7 +245,10 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onShake() {
                 cat.startle();
-                if (!waitingToListen && !listening) saySoon("깜짝이야! 흔들지 말라냥!");
+                if (!waitingToListen && !listening) { // 듣는 중이면 소리를 내지 않는다(마이크에 들어가지 않게)
+                    saySoon("깜짝이야! 흔들지 말라냥!");
+                    sfx.play(Sfx.STARTLE);
+                }
             }
         });
 
@@ -283,7 +297,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String[][][] HOW_TO = {
             {
                     {"밥 주기", "사료 봉지나 간식을 손가락으로 냥이 입까지 끌어다 주세요."},
-                    {"쓰다듬기", "머리를 몇 번 문지르면 좋아해요. 외운 단어가 있으면 하나 읽어 줘요."},
+                    {"쓰다듬기", "머리를 몇 번 문지르면 골골거려요. 외운 단어를 하나 읽어 줄 때도 있어요."},
                     {"톡 누르기", "몸을 톡 누르면 \"냥!\" 해요. 3D 냥이는 옆으로 끌면 빙글 돌아요."},
             },
             {
@@ -366,6 +380,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         tilt.stop();
         stopSaying(); // 다른 화면으로 가면 듣기를 그만둔다
+        sfx.stopPurr(); // 골골은 방에서만(부드럽게 줄여 끝낸다)
         catView.removeCallbacks(snackRoll);
         catView.removeCallbacks(idleClimb);
         comeDown(true); // 캣타워 위에 있었으면 바로 내려 둔다(돌아오면 바닥에서 시작)
@@ -404,6 +419,7 @@ public class MainActivity extends AppCompatActivity {
         } else if (studied) {
             cat.cheer();
             saySoon("골골… 공부 잘했어!");
+            sfx.purr(0.9f, 3000);
         }
         lastSeenCorrect = correct;
         evolveIfNeeded(autoFed == GameState.ATE || autoFed == GameState.BOUGHT_AND_ATE ? 3000 : studied ? 1200 : 400);
@@ -478,12 +494,15 @@ public class MainActivity extends AppCompatActivity {
             cat.bite();
             catView.postDelayed(snackRoll, 1400); // 한 입 먹고 기뻐서 데굴 뒹군다
             saySoon("간식이다냥! 최고다냥!");
+            sfx.play(Sfx.MEOW, 1f, 1.12f); // 신나서 조금 높게
         } else if (result == GameState.ATE) {
             cat.eat();
             saySoon("냠냠! 맛있다냥!");
+            sfx.purr(0.9f, 3000);
         } else if (result == GameState.BOUGHT_AND_ATE) {
             cat.eat();
             saySoon("코인 " + ShopItem.find("food").price + "개로 사료를 사서 먹었다냥!");
+            sfx.play(Sfx.COIN);
         } else if (result == GameState.FULL) {
             cat.refuse();
             saySoon("배불러서 못 먹겠다냥!");
@@ -515,24 +534,39 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // 실뭉치를 누르면 냥이 쪽으로 굴러가고, 냥이가 앞발로 툭툭 치며 놀다가 다시 굴려 보낸다.
+    // 냥이 그림 속 실뭉치는 냥이 뷰 밖으로 나가면 잘려 보여서 뷰 안에서만 움직인다. 그래서 방의 실뭉치 그림이
+    // 냥이 뷰 안쪽 자리(cat.yarnSpot)까지 굴러가 넘겨주고, 놀이가 끝나면 그 자리에서 넘겨받아 제자리로 굴러온다.
     private void playYarn() {
         if (yarnPlaying) return;
         yarnPlaying = true;
-        float distance = -60 * getResources().getDisplayMetrics().density;
-        AnimatorSet go = new AnimatorSet();
-        go.playTogether(ObjectAnimator.ofFloat(imageYarn, "translationX", 0f, distance),
-                ObjectAnimator.ofFloat(imageYarn, "rotation", 0f, -300f),
-                ObjectAnimator.ofFloat(imageYarn, "alpha", 1f, 0f));
-        go.setDuration(350);
-        go.start();
-        cat.playYarn(); // 냥이 그림 속 실뭉치가 오른쪽에서 굴러 들어온다
         saySoon("데굴데굴! 재밌다냥!");
-        imageYarn.postDelayed(() -> {
-            imageYarn.setTranslationX(0f);
-            imageYarn.setRotation(0f);
-            imageYarn.animate().alpha(1f).setDuration(250).start();
-            yarnPlaying = false;
-        }, CatView.YARN_MILLIS);
+        float[] spot = cat.yarnSpot();
+        int[] catAt = new int[2], yarnAt = new int[2];
+        catView.getLocationInWindow(catAt);
+        imageYarn.getLocationInWindow(yarnAt);
+        float dx = catAt[0] + spot[0] - (yarnAt[0] + imageYarn.getWidth() / 2f);
+        float dy = catAt[1] + spot[1] - (yarnAt[1] + imageYarn.getHeight() / 2f);
+        // 냥이 그림 속 실뭉치와 비슷한 빠르기로 굴린다(그림 폭의 24%를 0.45초에), 굴러간 거리만큼 돈다
+        float speed = catView.getWidth() * 0.24f / 0.45f;
+        long millis = Math.max(200, Math.min(600, Math.round(Math.hypot(dx, dy) / Math.max(1f, speed) * 1000)));
+        float turn = (float) Math.toDegrees(dx / Math.max(1f, imageYarn.getWidth() * 0.35f));
+        imageYarn.animate().translationX(dx).translationY(dy).rotation(turn).setDuration(millis)
+                .setInterpolator(new LinearInterpolator())
+                .withEndAction(() -> {
+                    yarnWithCat = true;
+                    imageYarn.setVisibility(View.INVISIBLE); // 여기서부터는 냥이 그림 속 실뭉치
+                    cat.playYarn();
+                    imageYarn.postDelayed(this::yarnBack, CatView.YARN_MILLIS);
+                }).start();
+    }
+
+    // 놀이가 끝나 냥이가 실뭉치를 굴려 보내면 방의 실뭉치 그림이 넘겨받아 제자리로 굴러온다
+    private void yarnBack() {
+        yarnWithCat = false;
+        if (state.count("yarn") > 0) imageYarn.setVisibility(View.VISIBLE);
+        imageYarn.animate().translationX(0f).translationY(0f).rotation(0f).setDuration(450)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> yarnPlaying = false).start();
     }
 
     // ---------------- 캣타워 ----------------
@@ -647,6 +681,8 @@ public class MainActivity extends AppCompatActivity {
         textSpeech.setText("따라 말해 달라냥! " + sayWord.english + " (" + sayWord.meaning + ")");
         waitingToListen = true;
         promptStarted = false;
+        sfx.stopPurr();
+        Bgm.get(this).hold(true); // 읽고 듣는 동안 배경 음악을 멈춘다(마이크에 음악이 들어가지 않게)
         // 대비 타이머를 먼저 건다. 발음 파일은 speak 안에서 바로 "읽기 시작"을 알리고 이 타이머를 넉넉한 것으로 바꾼다.
         catView.removeCallbacks(listenAnyway);
         catView.postDelayed(listenAnyway, 2500);
@@ -686,6 +722,7 @@ public class MainActivity extends AppCompatActivity {
         if (listening && recognizer != null) recognizer.cancel();
         listening = false;
         cat.listen(false);
+        Bgm.get(this).hold(false);
     }
 
     // 잘 따라 말하면 그루밍, 다른 말로 들리거나 못 들으면 갸우뚱. 코인은 주지 않는다(코인은 공부로만).
@@ -693,9 +730,11 @@ public class MainActivity extends AppCompatActivity {
         if (!listening) return;
         listening = false;
         cat.listen(false);
+        Bgm.get(this).hold(false);
         if (SpeechCheck.matches(sayWord.english, heard)) {
             cat.groom();
             saySoon("발음 좋다냥! " + sayWord.english);
+            sfx.play(Sfx.CORRECT);
             return;
         }
         cat.puzzle();
@@ -787,7 +826,7 @@ public class MainActivity extends AppCompatActivity {
         int snacks = state.count("snack");
         groupSnack.setVisibility(snacks > 0 ? View.VISIBLE : View.GONE);
         textSnackCount.setText(String.valueOf(snacks));
-        imageYarn.setVisibility(state.count("yarn") > 0 ? View.VISIBLE : View.GONE);
+        imageYarn.setVisibility(state.count("yarn") == 0 ? View.GONE : yarnWithCat ? View.INVISIBLE : View.VISIBLE);
         showBundle(mood == 3);
         int floors = state.towerFloors();
         towerView.setVisibility(floors > 0 ? View.VISIBLE : View.GONE);
@@ -876,6 +915,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startEvolution(int from, int to) {
+        sfx.play(Sfx.EVOLVE_START); // 빛살이 돌기 시작할 때 올라가는 소리(1.4초, 새 모습은 2.9초에 나온다)
         evolveView.play(evolveCat, from, to, new EvolveView.Listener() {
             @Override
             public void onReveal() {
@@ -890,7 +930,11 @@ public class MainActivity extends AppCompatActivity {
                 pop.setDuration(500);
                 pop.start();
                 groupEvolve.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                voice.speak("Wow!");
+                sfx.play(Sfx.EVOLVE_DONE); // "짜잔"(두 가지 중 하나)
+                // "Wow!"는 짜잔 소리가 끝날 무렵에 해서 겹치지 않게 한다
+                groupEvolve.postDelayed(() -> {
+                    if (evolving && !isFinishing()) voice.speak("Wow!");
+                }, 800);
             }
 
             @Override

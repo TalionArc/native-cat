@@ -16,7 +16,9 @@
         </intent>
     </queries>
 
+    <!-- NativeCatApp: 배경 음악이 앱 화면이 뜨고 지는 것을 지켜보게 한다 -->
     <application
+        android:name=".NativeCatApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
