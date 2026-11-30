@@ -3,10 +3,7 @@ package com.nativecat;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -18,7 +15,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import java.util.Random;
 
@@ -27,7 +23,7 @@ import java.util.Random;
  * 앱 화면이 하나라도 떠 있는 동안 카페 분위기 음악 네 곡을 이어 튼다. 다음 곡은 BgmShuffle 이 고른다(최근 두 곡은 빼고 무작위).
  *  - 크기는 설정의 "배경 음악"(GameState.bgmVolume)을 따른다. 곡마다 원래 크기가 달라서 곡별로 맞춘다(TRACK_GAIN).
  *  - 냥이가 단어를 읽는 동안(CatVoice 가 duck 을 부른다)은 작게 줄이고, 따라 말하기로 듣는 동안(hold)은 멈춘다.
- *  - 폰이 무음이나 진동 모드면 틀지 않는다(효과음과 같은 규칙). 전화나 다른 음악 앱이 소리를 가져가면 멈춘다.
+ *  - 폰의 벨소리 모드(무음, 진동)와 상관없이 미디어 볼륨으로 튼다. 전화나 다른 음악 앱이 소리를 가져가면 멈춘다.
  *  - 앱을 나가면 0.7초 뒤 줄여서 멈추고, 돌아오면 멈춘 자리부터 이어 튼다. 화면을 옮기는 사이에는 끊기지 않는다.
  * 화면이 뜨고 지는 것은 NativeCatApp 이 attach 로 알려 준다. 모든 메서드는 화면 스레드에서 부른다.
  * 곡과 저작자는 설정 맨 아래 크레딧과 README 에 적었다.
@@ -83,7 +79,7 @@ final class Bgm {
                 .build();
     }
 
-    /** 앱이 시작할 때 한 번 부른다. 앱 화면이 뜨고 지는 것과 무음 모드가 바뀌는 것을 지켜본다. */
+    /** 앱이 시작할 때 한 번 부른다. 앱 화면이 뜨고 지는 것을 지켜본다. */
     void attach(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
@@ -123,12 +119,6 @@ final class Bgm {
             public void onActivityDestroyed(@NonNull Activity activity) {
             }
         });
-        ContextCompat.registerReceiver(context, new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context c, Intent intent) {
-                update(); // 무음이나 진동으로 바꾸면 멈추고, 소리 모드로 돌리면 다시 튼다
-            }
-        }, new IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     private final Runnable leave = () -> {
@@ -168,8 +158,7 @@ final class Bgm {
 
     /** 지금 틀어야 하는지 다시 보고 크기를 맞춘다. */
     void update() {
-        boolean want = foreground && !held && !focusLost && !pausedByOthers && level() > 0f
-                && Sfx.soundAllowed(audio);
+        boolean want = foreground && !held && !focusLost && !pausedByOthers && level() > 0f;
         if (want && !hasFocus) {
             hasFocus = audio == null
                     || audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;

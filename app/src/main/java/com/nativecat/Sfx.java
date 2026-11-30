@@ -3,7 +3,6 @@ package com.nativecat;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.media.AudioAttributes;
-import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,7 +16,7 @@ import java.util.Set;
  * 짧은 효과음. 담당: 팀원 A (C 제안 ①의 도장 소리에서 시작)
  *
  * 앱 전체에서 하나만 만들어(Sfx.get) SoundPool 에 미리 올려 두었다가 바로 튼다.
- * 폰이 무음이나 진동 모드면 내지 않는다(수업 중에 갑자기 소리 나지 않게). 크기는 설정의 "효과음"(GameState.sfxVolume)을 따른다.
+ * 폰의 벨소리 모드(무음, 진동)와 상관없이 미디어 볼륨으로 낸다. 크기는 설정의 "효과음"(GameState.sfxVolume)을 따른다.
  * 한 소리에 파일이 여럿이면 그중 하나를 무작위로 고른다(바로 전에 낸 것은 빼고).
  * 소리 파일(res/raw):
  *  - stamp_pop.wav: 젤리 도장의 "뽕". 받은 파일이 아니라 A의 PC NativeCatVoice/scripts/make_pop.py 로 합성한 것이다.
@@ -54,7 +53,6 @@ final class Sfx {
 
     private final Context context;
     private final SoundPool pool;
-    private final AudioManager audio;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private final int[][] ids = new int[RAW.length][];
@@ -69,7 +67,6 @@ final class Sfx {
 
     private Sfx(Context context) {
         this.context = context;
-        audio = context.getSystemService(AudioManager.class);
         pool = new SoundPool.Builder()
                 .setMaxStreams(4)
                 .setAudioAttributes(new AudioAttributes.Builder()
@@ -152,9 +149,8 @@ final class Sfx {
         main.postDelayed(purrFade, FADE_MILLIS / steps);
     }
 
-    // 설정 크기와 무음 모드를 따른 실제 크기. 0이면 내지 않는다.
+    // 설정 크기를 따른 실제 크기. 0이면 내지 않는다.
     private float volume(float level) {
-        if (!soundAllowed(audio)) return 0f;
         return level * SoundLevel.gain(GameState.get(context).sfxVolume);
     }
 
@@ -169,8 +165,4 @@ final class Sfx {
         return options[k];
     }
 
-    /** 폰이 무음이나 진동 모드가 아니면 true. 배경 음악도 같은 규칙을 쓴다. */
-    static boolean soundAllowed(AudioManager audio) {
-        return audio == null || audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
-    }
 }
