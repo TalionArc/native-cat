@@ -63,7 +63,7 @@ public class MainActivity extends AppCompatActivity {
     private Button buttonWrongNote;
     private TextView textFullness, textCoins, textFoodCount, textSnackCount;
     private View groupFood, groupSnack;
-    private ImageView imageYarn;
+    private ImageView imageYarn, imageBundle;
     private int lastSeenCorrect; // 냥이 방에서 마지막으로 본 "오늘 맞힌 수"
     private boolean hintPosted;  // 자동 먹기 안내를 띄우려고 걸어 둔 상태
     private AlertDialog hintDialog; // 떠 있는 자동 먹기 안내
@@ -136,6 +136,7 @@ public class MainActivity extends AppCompatActivity {
         groupFood = findViewById(R.id.groupFood);
         groupSnack = findViewById(R.id.groupSnack);
         imageYarn = findViewById(R.id.imageYarn);
+        imageBundle = findViewById(R.id.imageBundle);
         towerView = findViewById(R.id.towerView);
         towerView.setUse3D(cat instanceof Cat3DView); // 냥이가 3D 면 캣타워도 같은 그림체의 3D 로
         root = findViewById(R.id.main);
@@ -202,6 +203,7 @@ public class MainActivity extends AppCompatActivity {
         ((ImageView) findViewById(R.id.imageFood)).setImageDrawable(ItemArt.icon(this, "food", 56));
         ((ImageView) findViewById(R.id.imageSnack)).setImageDrawable(ItemArt.icon(this, "snack", 48));
         imageYarn.setImageDrawable(ItemArt.icon(this, "yarn", 48));
+        imageBundle.setImageDrawable(ItemArt.icon(this, "bundle", 56));
 
         // 사료 봉지와 간식은 손가락으로 끌어서 냥이 입에 넣는다(드래그 앤 드롭). 누르기만 하면 방법을 알려 준다.
         groupFood.setOnTouchListener((v, e) -> startCarry(v, e, "food"));
@@ -715,6 +717,7 @@ public class MainActivity extends AppCompatActivity {
         groupSnack.setVisibility(snacks > 0 ? View.VISIBLE : View.GONE);
         textSnackCount.setText(String.valueOf(snacks));
         imageYarn.setVisibility(state.count("yarn") > 0 ? View.VISIBLE : View.GONE);
+        showBundle(mood == 3);
         int floors = state.towerFloors();
         towerView.setVisibility(floors > 0 ? View.VISIBLE : View.GONE);
         if (floors > 0) towerView.setFloors(floors);
@@ -745,6 +748,20 @@ public class MainActivity extends AppCompatActivity {
         String dday = days > 0 ? "D-" + days : days == 0 ? "D-day" : "시험 끝";
         textDday.setText(dday + ", 오늘 " + state.learnedToday() + " / " + state.dailyGoal() + "단어");
         buttonWrongNote.setText("오답 노트 " + state.wrongNote.size());
+    }
+
+    // 가출 기분이면 냥이 옆에 싸 둔 짐을 놓는다. 먹거나 퀴즈를 맞혀 기분이 풀리면 작아지며 사라진다.
+    // 퀴즈에서 돌아올 때 화면이 다 바뀐 뒤에 보이게 조금 기다렸다 시작한다.
+    private void showBundle(boolean packed) {
+        if (packed) {
+            imageBundle.animate().cancel();
+            imageBundle.setScaleX(1f);
+            imageBundle.setScaleY(1f);
+            imageBundle.setVisibility(View.VISIBLE);
+        } else if (imageBundle.getVisibility() == View.VISIBLE) {
+            imageBundle.animate().scaleX(0f).scaleY(0f).setStartDelay(400).setDuration(500)
+                    .withEndAction(() -> imageBundle.setVisibility(View.GONE)).start();
+        }
     }
 
     // ---------------- 진화 연출 ----------------

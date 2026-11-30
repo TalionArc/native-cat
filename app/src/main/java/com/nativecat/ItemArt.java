@@ -21,7 +21,8 @@ public final class ItemArt {
             BAG = 0xFFF0A868, BAG_TOP = 0xFFD98A4E, WHITE = 0xFFFFFFFF, FISH = 0xFFF7A8A0, YARN = 0xFFF49AC1,
             YARN_DARK = 0xFFD9709E, RIBBON = 0xFFF0607F, STRAW = 0xFFF6D37A, STRAW_DARK = 0xFFD9B04E,
             RED = 0xFFE4572E, MINT = 0xFF9EDFC8, MINT_DARK = 0xFF6FC2A6, NAVY = 0xFF2F3A56, CREAM = 0xFFFFF6E9,
-            WOOD = 0xFFD9A47A, SISAL = 0xFFEBD3A6, SISAL_DARK = 0xFFC9A574, PEACH = 0xFFF7C59F;
+            WOOD = 0xFFD9A47A, SISAL = 0xFFEBD3A6, SISAL_DARK = 0xFFC9A574, PEACH = 0xFFF7C59F,
+            CLOTH = 0xFFE8635A, CLOTH_DARK = 0xFFC2443F;
 
     private static final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -44,7 +45,7 @@ public final class ItemArt {
 
     /**
      * id 그림을 (cx, cy)를 가운데로 size 크기에 그린다. line 은 바깥 좌표 기준 선 굵기다.
-     * id: coin, kibble, food, food5, snack, yarn, ribbon, strawhat, beanie, bell, bowtie, cattower
+     * id: coin, kibble, food, food5, snack, yarn, ribbon, strawhat, beanie, bell, bowtie, cattower, bundle
      */
     public static void draw(Canvas c, String id, float cx, float cy, float size, float line) {
         c.save();
@@ -64,6 +65,7 @@ public final class ItemArt {
             case "bell": bell(c); break;
             case "bowtie": bowTie(c); break;
             case "cattower": drawTower(c, 22f, 96f, 56f, 26f, 3, lineWidth); break;
+            case "bundle": bundle(c); break;
         }
         c.restore();
     }
@@ -312,6 +314,52 @@ public final class ItemArt {
         fill.setColor(0xFF1F2740);
         c.drawRoundRect(oval, 5, 5, fill);
         c.drawRoundRect(oval, 5, 5, outline());
+    }
+
+    // 가출 짐: 물방울무늬 보자기로 싸서 막대에 꿴 보따리
+    private static void bundle(Canvas c) {
+        path.reset();
+        path.moveTo(50, 40);
+        path.cubicTo(16, 42, 2, 95, 30, 95);
+        path.lineTo(70, 95);
+        path.cubicTo(98, 95, 84, 42, 50, 40);
+        path.close();
+        shape(c, CLOTH);
+        dot(c, 33, 63, 4.5f, WHITE);
+        dot(c, 50, 70, 4.5f, WHITE);
+        dot(c, 67, 63, 4.5f, WHITE);
+        dot(c, 26, 80, 4.5f, WHITE);
+        dot(c, 40, 86, 4.5f, WHITE);
+        dot(c, 60, 86, 4.5f, WHITE);
+        dot(c, 74, 80, 4.5f, WHITE);
+        // 매듭에서 퍼지는 주름
+        stroke.setColor(CLOTH_DARK);
+        stroke.setStrokeWidth(lineWidth);
+        path.reset();
+        path.moveTo(45, 45);
+        path.quadTo(38, 48, 34, 54);
+        path.moveTo(50, 46);
+        path.lineTo(50, 57);
+        path.moveTo(55, 45);
+        path.quadTo(62, 48, 66, 54);
+        c.drawPath(path, stroke);
+        // 매듭에 꿴 막대
+        c.save();
+        c.rotate(-22, 50, 36);
+        roundRect(c, 3, 32.5f, 97, 39.5f, 3.5f, WOOD);
+        c.restore();
+        // 매듭과 보자기 두 귀
+        path.reset();
+        path.moveTo(50, 36);
+        path.quadTo(40, 8, 22, 14);
+        path.quadTo(24, 34, 50, 41);
+        path.close();
+        path.moveTo(50, 36);
+        path.quadTo(60, 8, 78, 14);
+        path.quadTo(76, 34, 50, 41);
+        path.close();
+        shape(c, CLOTH);
+        circle(c, 50, 38, 7.5f, CLOTH);
     }
 
     // ---------------- 그리기 도우미 ----------------
