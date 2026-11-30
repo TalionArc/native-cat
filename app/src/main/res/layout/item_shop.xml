@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 상점의 한 칸 -->
+<!-- 상점의 한 칸. 칸 높이는 ShopAdapter 가 가장 긴 칸에 모두 맞춘다(GridView 는 다음 줄을 맨 오른쪽 칸 밑에 놓아서, 왼쪽 칸이 길면 아래 줄과 겹친다) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -31,6 +31,12 @@
         android:minLines="2"
         android:textSize="12sp" />
 
+    <!-- 칸을 늘려 맞추면 남는 높이가 여기로 가서 가격이 칸 맨 아래에 붙는다 -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
     <TextView
         android:id="@+id/itemPrice"
         android:layout_width="wrap_content"
@@ -40,4 +46,14 @@
         android:gravity="center_vertical"
         android:textSize="15sp"
         android:textStyle="bold" />
+
+    <!-- 코인이 모자라면 가격 아래에 몇 코인 모자란지 쓴다(가격 옆에 쓰면 좁은 폰에서 두 줄로 꺾인다) -->
+    <TextView
+        android:id="@+id/itemNeed"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/peach_dark"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>
