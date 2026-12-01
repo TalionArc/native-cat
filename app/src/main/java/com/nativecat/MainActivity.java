@@ -91,6 +91,8 @@ public class MainActivity extends AppCompatActivity {
     private static final long TOWER_IDLE_MILLIS = 30000, TOWER_STAY_MILLIS = 6000;
     private CatTowerView towerView;
     private boolean onTower;
+    private boolean comingDown;     // 캣타워에서 내려오는 중(0.7초). 그동안은 다시 올라가지 않는다
+    private boolean yarnAfterDown;  // 캣타워 위에서 실뭉치를 눌렀으면 내려온 다음에 논다
     private ValueAnimator climb;
     private int lastFloors = -1; // 방에서 마지막으로 본 캣타워 층 수(층이 늘면 알려 준다)
     private final Runnable idleClimb = this::climbTower;
@@ -110,6 +112,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView textEvolveTitle, textEvolveMessage;
     private Button buttonEvolveOk;
     private boolean evolving;
+
+    private boolean opening; // 다른 화면을 여는 중(빨리 두 번 눌러도 한 번만 연다). 방이 다시 보이면 푼다
 
     // 배경(상점에서 고른 것). 뒷벽과 바닥이 만나는 선을 냥이 발에 맞춘다.
     private View root;
@@ -211,12 +215,9 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
-        findViewById(R.id.buttonQuiz).setOnClickListener(v ->
-                startActivity(new Intent(this, QuizActivity.class)));
-        findViewById(R.id.buttonShop).setOnClickListener(v ->
-                startActivity(new Intent(this, ShopActivity.class)));
-        buttonWrongNote.setOnClickListener(v ->
-                startActivity(new Intent(this, WrongNoteActivity.class)));
+        findViewById(R.id.buttonQuiz).setOnClickListener(v -> open(QuizActivity.class));
+        findViewById(R.id.buttonShop).setOnClickListener(v -> open(ShopActivity.class));
+        buttonWrongNote.setOnClickListener(v -> open(WrongNoteActivity.class));
         textDday.setOnClickListener(v -> pickExamDate());
         buttonEvolveOk.setOnClickListener(v -> finishEvolution());
 
@@ -274,22 +275,29 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.menuCollection) {
-            startActivity(new Intent(this, CollectionActivity.class));
+            open(CollectionActivity.class);
             return true;
         } else if (item.getItemId() == R.id.menuStamps) {
             StampBoardDialog.show(this);
             return true;
         } else if (item.getItemId() == R.id.menuWordList) {
-            startActivity(new Intent(this, WordListActivity.class));
+            open(WordListActivity.class);
             return true;
         } else if (item.getItemId() == R.id.menuSettings) {
-            startActivity(new Intent(this, SettingsActivity.class));
+            open(SettingsActivity.class);
             return true;
         } else if (item.getItemId() == R.id.menuHowTo) {
             showHowTo();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    // 다른 화면을 연다. 버튼을 빨리 두 번 누르거나 두 버튼을 잇달아 눌러도 하나만 열린다.
+    private void open(Class<?> screen) {
+        if (opening) return;
+        opening = true;
+        startActivity(new Intent(this, screen));
     }
 
     // 냥이 방의 숨은 조작(끌기, 쓰다듬기, 센서, 음성 인식)을 한곳에서 알려 준다. 메뉴 맨 끝 "냥이랑 노는 법".
@@ -390,6 +398,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        opening = false;
         GameState now = GameState.get(this);
         if (now != state) { // 설정에서 "처음부터 다시"를 했으면 새 상태로 바꾼다
             state = now;
@@ -477,7 +486,7 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             case DragEvent.ACTION_DRAG_ENDED:
                 cat.stopWatching();
-                if (!onTower) tilt.setPaused(false); // 캣타워 위에서는 기울여도 안 굴러간다
+                if (!onTower && !comingDown) tilt.setPaused(false); // 캣타워 위에서는 기울여도 안 굴러간다
                 if (!e.getResult()) saySoon("냥이 입까지 끌어다 달라냥!");
                 return true;
             default:
@@ -538,6 +547,11 @@ public class MainActivity extends AppCompatActivity {
     // 냥이 뷰 안쪽 자리(cat.yarnSpot)까지 굴러가 넘겨주고, 놀이가 끝나면 그 자리에서 넘겨받아 제자리로 굴러온다.
     private void playYarn() {
         if (yarnPlaying) return;
+        if (onTower || comingDown) { // 캣타워 위에서는 냥이가 작아져 있어 실뭉치 자리가 안 맞는다. 먼저 내려온다
+            yarnAfterDown = true;
+            comeDown(false);
+            return;
+        }
         yarnPlaying = true;
         saySoon("데굴데굴! 재밌다냥!");
         float[] spot = cat.yarnSpot();
@@ -583,6 +597,7 @@ public class MainActivity extends AppCompatActivity {
             comeDown(false);
             return;
         }
+        if (comingDown) return; // 다 내려오면 comeDown 이 다음 저절로 오르기를 건다
         if (evolving || waitingToListen || listening || yarnPlaying || climb != null
                 || towerView.getVisibility() != View.VISIBLE || towerView.getHeight() == 0) {
             scheduleIdleClimb();
@@ -627,7 +642,7 @@ public class MainActivity extends AppCompatActivity {
 
     // 캣타워에서 바닥(제자리)으로 내려온다. now 면 움직임 없이 바로 내려 둔다(방을 나갈 때).
     private void comeDown(boolean now) {
-        if (!onTower) return;
+        if (!onTower && !(now && comingDown)) return;
         onTower = false;
         catView.removeCallbacks(climbDown);
         if (climb != null) {
@@ -638,16 +653,21 @@ public class MainActivity extends AppCompatActivity {
             resetCatPose();
             return;
         }
+        comingDown = true;
         cat.setRunning(true);
         catView.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(700)
                 .withEndAction(() -> {
                     cat.setRunning(false);
+                    boolean yarn = yarnAfterDown;
                     resetCatPose();
                     scheduleIdleClimb();
+                    if (yarn) playYarn();
                 }).start();
     }
 
     private void resetCatPose() {
+        comingDown = false;
+        yarnAfterDown = false;
         catView.animate().cancel();
         cat.setRunning(false);
         catView.setTranslationX(0f);
