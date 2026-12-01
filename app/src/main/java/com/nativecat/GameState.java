@@ -35,7 +35,7 @@ public class GameState {
     public static final int CORRECT_FULLNESS = 3;  // 정답 하나
     public static final int FOOD_FULLNESS = 40;    // 사료 하나
     public static final int SNACK_FULLNESS = 10;   // 간식 하나
-    public static final int START_FULLNESS = 100;  // 처음 시작
+    public static final int START_FULLNESS = 50;   // 처음 시작(가득 차 있으면 첫 사료를 안 먹어서 반쯤 채워 둔다)
     public static final int START_COINS = BuildConfig.START_COINS; // 20. 개발자 시험용(dev 빌드)만 10000 (app/build.gradle.kts)
     public static final int START_FOOD = 2;
     public static final int TOWER_WORDS_PER_FLOOR = 50; // 캣타워는 외운 단어 50개마다 한 층 높아진다
@@ -107,8 +107,8 @@ public class GameState {
         prefs = context.getSharedPreferences("native_cat", Context.MODE_PRIVATE);
         items.put("food", START_FOOD);
         load();
-        // 처음 켠 날이나 코인이 생기기 전의 저장이면 시작 값(배부름 100과 그 시각)을 바로 저장해 둔다.
-        // 안 그러면 앱을 다시 켤 때마다 배부름이 100에서 새로 시작한다.
+        // 처음 켠 날이나 코인이 생기기 전의 저장이면 시작 값(배부름 50과 그 시각)을 바로 저장해 둔다.
+        // 안 그러면 앱을 다시 켤 때마다 배부름이 50에서 새로 시작한다.
         if (!prefs.contains("fullnessAt")) save();
     }
 
